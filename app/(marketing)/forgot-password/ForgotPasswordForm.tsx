@@ -80,6 +80,11 @@ export function ForgotPasswordForm() {
         {isPending ? 'Sending…' : 'Send reset link'}
       </Button>
 
+      <p className="m-0 flex gap-2.5 rounded-[8px] bg-[--color-background] px-3.5 py-3 text-[14px] leading-5 text-[--color-text-body]">
+        <Mail aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-[--color-text-secondary]" />
+        Look for an email from BuildBridge called “Reset your BuildBridge password”. The link works for 1 hour.
+      </p>
+
       {backToSignIn}
     </form>
   );

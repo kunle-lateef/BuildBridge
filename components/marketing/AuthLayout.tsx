@@ -1,61 +1,83 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { ProofPanel, SharePanel } from '@/components/marketing/AuthPanels';
+import { DeveloperPanel, StepsPanel } from '@/components/marketing/AuthPanels';
 import { BrandMark } from '@/components/ui/BrandMark';
+import { ArrowLeft } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 
 type AuthLayoutProps = {
-  /** Shown as the card heading. Omit when the form renders its own (it changes after submit). */
+  /** Shown as the form heading. Omit when the form renders its own (it changes after submit). */
   title?: string;
   description?: ReactNode;
-  /** Figma `02 — Auth`: Sign in shows the shared-link panel, Sign up the designer/developer proof. */
-  panel?: 'share' | 'proof';
+  /** Redesign `03 — Auth`: Sign in shows the developer panel, Sign up the next-steps panel. */
+  panel?: 'developer' | 'steps';
   children: ReactNode;
 };
 
+const BACK_LINK =
+  'inline-flex items-center gap-1.5 rounded-[4px] text-[14px] leading-5 text-[--color-text-body] hover:text-[--color-text-primary] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-primary] focus-visible:ring-offset-2';
+
 /**
- * The shell every auth page uses, as in Figma `02 — Auth`: logo top left,
- * Terms · Privacy bottom left, the form in a bordered card, and on Sign in
- * and Sign up a 600px panel on the right (hidden on phones). No marketing
- * header or footer.
+ * The shell every auth page uses (redesign `03 — Auth`, locked). With a
+ * panel: two equal halves, the form plain on white on the left. Without one
+ * (forgot / reset password): the form in a centred card on the background.
+ * Logo top left and "Back to home" in both. No marketing header or footer.
  */
 export function AuthLayout({ title, description, panel, children }: AuthLayoutProps) {
-  return (
-    <div className={cn('min-h-screen bg-white', panel && 'lg:grid lg:grid-cols-[minmax(0,1fr)_600px]')}>
-      <div className="relative flex min-h-screen flex-col px-5 py-4 sm:px-10 sm:py-8">
-        <Link href="/" className="self-start">
-          <BrandMark alt="BuildBridge" size={28} />
-        </Link>
+  const form = (
+    <>
+      {title && <AuthHeading title={title} description={description} />}
+      {children}
+    </>
+  );
 
-        <main className="flex flex-1 items-center justify-center py-10">
-          <div className="flex w-full max-w-[464px] flex-col gap-5 rounded-[12px] border border-[--color-border] bg-white p-6 sm:p-8">
-            {title && <AuthHeading title={title} description={description} />}
-            {children}
-          </div>
+  if (!panel) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[--color-background] px-5 py-6 sm:px-12 sm:py-8">
+        <header className="flex items-center justify-between gap-4">
+          <Link href="/" aria-label="BuildBridge home">
+            <BrandMark alt="BuildBridge" size={28} />
+          </Link>
+          <Link href="/" className={BACK_LINK}>
+            <ArrowLeft aria-hidden="true" size={14} />
+            Back to home
+          </Link>
+        </header>
+        <main className="flex flex-1 items-center justify-center py-12">
+          <div className="flex w-full max-w-[480px] flex-col gap-5 rounded-[16px] border border-[--color-border] bg-white p-6 sm:p-10">{form}</div>
         </main>
+      </div>
+    );
+  }
 
-        <p className="m-0 text-[12px] leading-4 text-[--color-text-secondary]">
-          <Link href="/terms" className="hover:text-[--color-text-primary]">
-            Terms
+  return (
+    <div className="min-h-screen bg-white lg:grid lg:grid-cols-2">
+      <div className="flex min-h-screen flex-col px-5 py-6 sm:px-12 sm:py-8">
+        <header className="flex items-center justify-between gap-4">
+          <Link href="/" aria-label="BuildBridge home">
+            <BrandMark alt="BuildBridge" size={28} />
           </Link>
-          {'  ·  '}
-          <Link href="/privacy" className="hover:text-[--color-text-primary]">
-            Privacy
+          <Link href="/" className={BACK_LINK}>
+            <ArrowLeft aria-hidden="true" size={14} />
+            Back to home
           </Link>
-        </p>
+        </header>
+        <main className="flex flex-1 items-center justify-center py-12">
+          <div className="flex w-full max-w-[400px] flex-col gap-5">{form}</div>
+        </main>
       </div>
 
-      {panel === 'share' && <SharePanel />}
-      {panel === 'proof' && <ProofPanel />}
+      {panel === 'developer' && <DeveloperPanel />}
+      {panel === 'steps' && <StepsPanel />}
     </div>
   );
 }
 
 export function AuthHeading({ title, description }: { title: string; description?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 pb-2">
-      <h1 className="m-0 text-[28px] font-semibold leading-9 text-[--color-text-primary]">{title}</h1>
+    <div className="flex flex-col gap-2 pb-1">
+      <h1 className="m-0 text-[32px] font-semibold leading-10 tracking-[-0.5px] text-[--color-text-primary]">{title}</h1>
       {description && <p className="m-0 text-[16px] leading-6 text-[--color-text-secondary]">{description}</p>}
     </div>
   );

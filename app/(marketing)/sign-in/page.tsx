@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function SignInPage() {
   return (
-    <AuthLayout title="Sign in to BuildBridge" panel="share">
+    <AuthLayout title="Sign in to BuildBridge" panel="developer">
       <Suspense fallback={null}>
         <SignInForm />
       </Suspense>

@@ -18,7 +18,6 @@ export async function resetPassword(
   const parsed = resetPasswordSchema.safeParse({
     token: formData.get('token'),
     password: formData.get('password'),
-    confirmPassword: formData.get('confirmPassword'),
   });
 
   if (!parsed.success) {

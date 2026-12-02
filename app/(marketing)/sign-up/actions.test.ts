@@ -13,12 +13,11 @@ vi.mock('@/lib/db', () => ({
 
 const { signUp } = await import('./actions');
 
-function formDataWith(overrides: Partial<Record<'name' | 'email' | 'password' | 'confirmPassword', string>> = {}): FormData {
+function formDataWith(overrides: Partial<Record<'name' | 'email' | 'password', string>> = {}): FormData {
   const formData = new FormData();
   formData.set('name', overrides.name ?? 'Jane Designer');
   formData.set('email', overrides.email ?? 'jane@example.com');
   formData.set('password', overrides.password ?? 'Password123!');
-  formData.set('confirmPassword', overrides.confirmPassword ?? 'Password123!');
   return formData;
 }
 

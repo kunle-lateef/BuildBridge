@@ -17,11 +17,10 @@ vi.mock('@/lib/auth', () => ({ signIn: mockSignIn }));
 
 const { resetPassword } = await import('./actions');
 
-function formDataWith(token: string, password: string, confirmPassword: string = password): FormData {
+function formDataWith(token: string, password: string): FormData {
   const formData = new FormData();
   formData.set('token', token);
   formData.set('password', password);
-  formData.set('confirmPassword', confirmPassword);
   return formData;
 }
 
@@ -64,14 +63,6 @@ describe('resetPassword', () => {
     const result = await resetPassword(null, formDataWith('some-token', 'short'));
 
     expect(result.ok).toBe(false);
-    expect(mockDb.verificationToken.findUnique).not.toHaveBeenCalled();
-  });
-
-  it('rejects a confirmPassword that doesn’t match, before ever looking up the token', async () => {
-    const result = await resetPassword(null, formDataWith('some-token', 'NewPassword123!', 'somethingelse'));
-
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe('invalid_input');
     expect(mockDb.verificationToken.findUnique).not.toHaveBeenCalled();
   });
 
