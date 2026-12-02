@@ -4,6 +4,7 @@ import {
   Alert02Icon,
   CubeIcon,
   Download04Icon,
+  Globe02Icon,
   Mail01Icon,
   ArrowDown02Icon,
   DashboardSpeed01Icon,
@@ -48,7 +49,9 @@ import {
   MoreHorizontalIcon,
   Note01Icon,
   Notification01Icon,
+  PauseIcon,
   PlusSignIcon,
+  Refresh01Icon,
   Search01Icon,
   SentIcon,
   Settings01Icon,
@@ -119,7 +122,9 @@ export const MapPin = makeIcon(Location01Icon, 'MapPin');
 export const Menu = makeIcon(Menu01Icon, 'Menu');
 export const MessageSquareWarning = makeIcon(BubbleChatIcon, 'MessageSquareWarning');
 export const MoreHorizontal = makeIcon(MoreHorizontalIcon, 'MoreHorizontal');
+export const Pause = makeIcon(PauseIcon, 'Pause');
 export const Plus = makeIcon(PlusSignIcon, 'Plus');
+export const Replay = makeIcon(Refresh01Icon, 'Replay');
 export const Search = makeIcon(Search01Icon, 'Search');
 export const Send = makeIcon(SentIcon, 'Send');
 export const Settings = makeIcon(Settings01Icon, 'Settings');
@@ -149,5 +154,6 @@ export const Zap = makeIcon(FlashIcon, 'Zap');
 export const Lock = makeIcon(SquareLock02Icon, 'Lock');
 export const Minus = makeIcon(MinusSignIcon, 'Minus');
 export const Download = makeIcon(Download04Icon, 'Download');
+export const Globe = makeIcon(Globe02Icon, 'Globe');
 export const Mail = makeIcon(Mail01Icon, 'Mail');
 export const ArrowDown = makeIcon(ArrowDown02Icon, 'ArrowDown');

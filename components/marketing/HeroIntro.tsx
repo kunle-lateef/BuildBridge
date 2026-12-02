@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { MARKETING_CONTAINER } from '@/components/marketing/container';
-import { HeroHandoffLoop } from '@/components/marketing/HeroHandoffLoop';
+import { HeroRecording } from '@/components/marketing/HeroRecording';
 import { buttonVariants } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 
@@ -15,12 +15,12 @@ const TEXT_ITEM_COUNT = 3;
 /**
  * The home hero, laid out as in Figma (`01 — Home` → Hero): the headline on
  * the left, the explanation and call to action on the right, and the Review
- * window full width underneath, so the loop renders large enough to read.
+ * window full width underneath, large enough to read.
  *
  * Owns the one-time entrance: the text staggers in on first paint, and only
- * once it has landed does HeroHandoffLoop start its first cycle, so the hero
- * reads as one sequence (read this, now watch it happen). Plays once; the
- * loop carries on by itself after that.
+ * once it has landed does HeroRecording start playing, so the hero
+ * reads as one sequence (read this, now watch it happen). The recording
+ * plays once and stops on "Ready to share".
  */
 export function HeroIntro() {
   const [visibleCount, setVisibleCount] = useState(0);
@@ -86,7 +86,7 @@ export function HeroIntro() {
           cardIn ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0',
         )}
       >
-        <HeroHandoffLoop startDelayMs={reducedMotion ? 0 : TEXT_ITEM_COUNT * STAGGER_MS} />
+        <HeroRecording startDelayMs={reducedMotion ? 0 : TEXT_ITEM_COUNT * STAGGER_MS} />
       </div>
     </div>
   );

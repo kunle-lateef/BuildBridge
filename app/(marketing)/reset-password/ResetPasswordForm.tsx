@@ -72,18 +72,6 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         <PasswordRequirementsChecklist password={password} />
       </div>
 
-      <Input
-        id="confirmPassword"
-        name="confirmPassword"
-        type="password"
-        autoComplete="new-password"
-        required
-        minLength={8}
-        label="Confirm new password"
-        placeholder="Re-enter your password"
-        {...fieldProps('confirmPassword')}
-      />
-
       <Button type="submit" size="lg" disabled={isPending}>
         {isPending ? 'Saving…' : 'Save new password'}
       </Button>

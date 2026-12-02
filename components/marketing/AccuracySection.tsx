@@ -1,123 +1,145 @@
+import type { ReactNode } from 'react';
+
 import { MARKETING_CONTAINER } from '@/components/marketing/container';
+import { Loader2 } from '@/components/ui/icons';
 import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
 import { cn } from '@/lib/cn';
 import type { ProvenanceType } from '@/lib/types';
 
-const CARDS: {
-  provenance: ProvenanceType;
-  property: string;
-  value: string;
-  description: string;
-  cardClass: string;
-  left: string;
-}[] = [
-  {
-    provenance: 'Detected',
-    property: 'Corner radius',
-    value: '8px',
-    description: 'Read directly from the design.',
-    cardClass: 'border-solid border-[--color-detected] bg-[--color-detected-light]',
-    left: 'lg:left-[3.333%]',
-  },
-  {
-    provenance: 'Inferred',
-    property: 'Hover state',
-    value: 'darkens 8%',
-    description: 'Reasoned from visual evidence, not explicitly shown.',
-    cardClass: 'border-dashed border-[--color-inferred] bg-[--color-inferred-light]',
-    left: 'lg:left-[35.333%]',
-  },
-  {
-    provenance: 'Suggested',
-    property: 'Loading state',
-    value: 'Spinner only',
-    description: 'A best guess where the design doesn’t say. You decide whether to keep it.',
-    cardClass: 'border-dotted border-[--color-ai-suggested] bg-[--color-ai-suggested-light]',
-    left: 'lg:left-[67.333%]',
-  },
+// This section is the legend for the provenance system, so it is the one
+// place outside ProvenanceBadge that draws the matching line styles
+// (solid / dashed / dotted), always next to the badge itself.
+const OUTLINE: Record<ProvenanceType, string> = {
+  Detected: 'border-solid border-[--color-detected]',
+  Inferred: 'border-dashed border-[--color-inferred]',
+  Suggested: 'border-dotted border-[--color-ai-suggested]',
+};
+
+const LEGEND: { provenance: ProvenanceType; line: string; style: string; description: string }[] = [
+  { provenance: 'Detected', line: 'border-solid border-[--color-detected]', style: 'solid', description: 'Read directly from the design.' },
+  { provenance: 'Inferred', line: 'border-dashed border-[--color-inferred]', style: 'dashed', description: 'Reasoned from visual evidence, not explicitly shown.' },
+  { provenance: 'Suggested', line: 'border-dotted border-[--color-ai-suggested]', style: 'dotted', description: 'A best guess where the design doesn’t say. You decide whether to keep it.' },
 ];
 
-// Connector geometry from Figma's 1200 × 433 "Provenance stage": stems leave
-// the Pay button at ¼, ½ and ¾ of its width and drop to each card's centre.
-// x scales with the stage width; y stays in pixels.
-const CONNECTORS: { d: string; color: string; dash?: string; dots: [number, number][] }[] = [
-  { d: 'M545 110 V158 H216 V234', color: 'var(--color-detected)', dots: [[545, 110], [216, 234]] },
-  { d: 'M600 110 V234', color: 'var(--color-inferred)', dash: '4 3', dots: [[600, 110], [600, 234]] },
-  { d: 'M655 110 V158 H984 V234', color: 'var(--color-ai-suggested)', dash: '1 4', dots: [[655, 110], [984, 234]] },
-];
+// The customer's own button, in their brand colour, not a BuildBridge token.
+const CUSTOMER_BUTTON = 'bg-[#4F46E5]';
+const CUSTOMER_BUTTON_HOVER = 'bg-[#4338CA]';
 
-/** "Every finding shows how sure it is" — Figma `01 — Home` → "Accuracy". */
+/**
+ * "Every finding shows how sure it is" — redesign `01 — Home` → Accuracy
+ * (skills pass). One real button from the example, measured on the left;
+ * on the right its three states, each labelled with how BuildBridge knows.
+ */
 export function AccuracySection() {
   return (
-    <section id="trust" className="scroll-mt-20 bg-[--color-surface]">
-      <div className={cn(MARKETING_CONTAINER, 'flex flex-col gap-10 py-20')}>
-        <div className="flex max-w-[720px] flex-col gap-4">
-          <h2 className="text-[28px] font-semibold leading-9 tracking-[-0.5px] text-[--color-text-primary] sm:text-[36px] sm:leading-[44px]">
-            Every finding shows how sure it is
-          </h2>
-          <p className="max-w-[560px] text-[16px] leading-6 text-[--color-text-secondary]">
-            BuildBridge isn’t always certain, so every value says how it knows: detected, inferred or suggested. The label
-            stays visible everywhere, including your developer’s link.
+    <section id="trust" className="scroll-mt-20">
+      <div className={cn(MARKETING_CONTAINER, 'flex flex-col gap-12 py-20')}>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,640px)_440px] lg:items-end lg:justify-between lg:gap-16">
+          <div className="flex flex-col gap-4">
+            <span className="text-[12px] font-semibold uppercase leading-4 tracking-[1.5px] text-[--color-primary]">Accuracy</span>
+            <h2 className="m-0 text-[32px] font-semibold leading-10 tracking-[-1px] text-[--color-text-primary] sm:text-[48px] sm:leading-[56px]">
+              Every finding shows how sure it is
+            </h2>
+          </div>
+          <p className="m-0 text-[16px] leading-6 text-[--color-text-body]">
+            BuildBridge isn’t always certain, so every value says how it knows. The label stays visible everywhere,
+            including your developer’s link.
           </p>
         </div>
 
-        <div className="relative flex flex-col items-center gap-6 rounded-[12px] border border-[--color-border] bg-white p-5 lg:block lg:h-[433px] lg:p-0">
-          <svg
-            aria-hidden="true"
-            className="absolute inset-0 hidden h-[433px] w-full lg:block"
-            viewBox="0 0 1200 433"
-            preserveAspectRatio="none"
-          >
-            {CONNECTORS.map((connector) => (
-              <path
-                key={connector.d}
-                d={connector.d}
-                fill="none"
-                stroke={connector.color}
-                strokeWidth="1.5"
-                strokeDasharray={connector.dash}
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-          </svg>
-          {CONNECTORS.flatMap((connector) =>
-            connector.dots.map(([x, y]) => (
-              <span
-                key={`${x}-${y}`}
-                aria-hidden="true"
-                className="absolute hidden h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full lg:block"
-                style={{ left: `${(x / 1200) * 100}%`, top: y, backgroundColor: connector.color }}
-              />
-            )),
-          )}
-
-          <p className="m-0 text-center text-[12px] leading-4 tracking-[0.2px] text-[--color-text-secondary] lg:absolute lg:left-1/2 lg:top-7 lg:-translate-x-1/2 lg:whitespace-nowrap">
-            Same component, three kinds of evidence &nbsp;·&nbsp; Checkout / Pay button
-          </p>
-          {/* The customer's own button, in their brand colour, not a BuildBridge token. */}
-          <span className="inline-flex h-11 w-[220px] items-center justify-center rounded-[8px] bg-[#4F46E5] text-[14px] font-semibold leading-5 text-white lg:absolute lg:left-1/2 lg:top-16 lg:-translate-x-1/2">
-            Pay $43.45
-          </span>
-
-          {CARDS.map((card) => (
-            <div
-              key={card.provenance}
-              className={cn(
-                'flex w-full flex-col gap-3 rounded-[12px] border-[1.5px] px-6 pb-6 pt-5 lg:absolute lg:top-[236px] lg:w-[29.333%]',
-                card.cardClass,
-                card.left,
-              )}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[14px] leading-5 text-[--color-text-secondary]">{card.property}</span>
-                <ProvenanceBadge provenance={card.provenance} />
+        <div className="grid grid-cols-1 gap-8 rounded-[24px] bg-[--color-surface] p-5 sm:p-10 lg:grid-cols-2 lg:gap-20">
+          <figure className="m-0 flex flex-col gap-4">
+            <div className="flex flex-col gap-4 rounded-[14px] border border-[--color-border] bg-white p-6 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.10)] sm:p-9">
+              <div aria-hidden="true" className="flex flex-col gap-4 opacity-60">
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-[20px] font-semibold leading-7 text-[--color-text-primary]">Checkout</span>
+                  <span className="text-[12px] leading-4 text-[--color-text-secondary]">Step 2 of 3 · Payment</span>
+                </span>
+                <FakeField label="Card number" placeholder="Enter card number" />
+                <span className="grid grid-cols-2 gap-4">
+                  <FakeField label="Expiry" placeholder="MM / YY" />
+                  <FakeField label="CVC" placeholder="123" />
+                </span>
               </div>
-              <span className="font-mono text-[20px] leading-[26px] text-[--color-text-primary]">{card.value}</span>
-              <span className="text-[14px] leading-5 text-[--color-text-secondary]">{card.description}</span>
+              <div className="relative mt-8 pr-8">
+                <span aria-hidden="true" className="absolute -top-7 left-0 rounded-[4px] bg-[--color-detected] px-1.5 py-0.5 font-mono text-[12px] leading-4 text-white">8px</span>
+                <span className={cn('flex h-14 items-center justify-center rounded-[8px] text-[14px] font-semibold leading-5 text-white', CUSTOMER_BUTTON)}>
+                  Pay $43.45
+                </span>
+                <span aria-hidden="true" className="absolute right-2 top-0 h-14 border-x-0 border-y border-[--color-detected] px-1">
+                  <span className="block h-full w-px bg-[--color-detected]" />
+                </span>
+                <span aria-hidden="true" className="absolute -bottom-7 right-0 rounded-[4px] bg-[--color-detected] px-1.5 py-0.5 font-mono text-[12px] leading-4 text-white">56</span>
+              </div>
+              <span aria-hidden="true" className="mt-2 text-[12px] leading-4 text-[--color-text-secondary] opacity-60">
+                Payments are encrypted. You won’t be charged until you confirm.
+              </span>
             </div>
-          ))}
+            <figcaption className="flex flex-wrap items-center gap-2 text-[14px] leading-5 text-[--color-text-body]">
+              <ProvenanceBadge provenance="Detected" />
+              Corner radius 8px and height 56px, read from the screen
+            </figcaption>
+          </figure>
+
+          <figure className="m-0 flex flex-col gap-4">
+            <div className="flex flex-col rounded-[14px] border border-[--color-border] bg-white p-5 sm:p-6">
+              <span className="pb-3 text-[12px] font-medium leading-4 text-[--color-text-secondary]">Pay button · states</span>
+              <StateRow state="Default" provenance="Detected" note="Drawn on Checkout.">
+                <span className={cn('flex h-11 items-center justify-center rounded-[8px] text-[14px] font-semibold text-white', CUSTOMER_BUTTON)}>Pay $43.45</span>
+              </StateRow>
+              <StateRow state=":hover" provenance="Inferred" note="Not drawn. Darkens 8%, reasoned from the design.">
+                <span className={cn('flex h-11 items-center justify-center rounded-[8px] text-[14px] font-semibold text-white', CUSTOMER_BUTTON_HOVER)}>Pay $43.45</span>
+              </StateRow>
+              <StateRow state="loading" provenance="Suggested" note="Not in the design. Spinner only, button keeps its size. A best guess; you decide.">
+                <span className={cn('flex h-11 items-center justify-center rounded-[8px] text-white opacity-40', CUSTOMER_BUTTON)}>
+                  <Loader2 aria-hidden="true" size={18} />
+                  <span className="sr-only">Pay button, loading</span>
+                </span>
+              </StateRow>
+            </div>
+            <figcaption className="text-[14px] leading-5 text-[--color-text-body]">
+              Hover and loading are never drawn. BuildBridge still lists them, and says so.
+            </figcaption>
+          </figure>
         </div>
+
+        <ul className="m-0 grid list-none grid-cols-1 gap-8 p-0 md:grid-cols-3 md:gap-10">
+          {LEGEND.map((item) => (
+            <li key={item.provenance} className="flex flex-col gap-3">
+              <span className="flex items-center gap-3">
+                <span aria-hidden="true" className={cn('w-10 border-t-2', item.line)} />
+                <ProvenanceBadge provenance={item.provenance} />
+                <span className="text-[14px] leading-5 text-[--color-text-secondary]">{item.style}</span>
+              </span>
+              <span className="text-[16px] leading-6 text-[--color-text-body]">{item.description}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
+  );
+}
+
+function FakeField({ label, placeholder }: { label: string; placeholder: string }) {
+  return (
+    <span className="flex flex-col gap-1.5">
+      <span className="text-[12px] leading-4 text-[--color-text-secondary]">{label}</span>
+      <span className="flex h-11 items-center rounded-[8px] border border-[--color-border] px-3 text-[14px] text-[--color-text-muted]">{placeholder}</span>
+    </span>
+  );
+}
+
+function StateRow({ state, provenance, note, children }: { state: string; provenance: ProvenanceType; note: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-1 gap-3 border-t border-[--color-border] py-5 first-of-type:border-t-0 first-of-type:pt-0 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] sm:items-center sm:gap-5">
+      <span className="flex flex-col gap-1.5">
+        <span className="font-mono text-[13px] leading-[18px] text-[--color-text-body]">{state}</span>
+        <span className={cn('rounded-[10px] border-[1.5px] p-1.5', OUTLINE[provenance])}>{children}</span>
+      </span>
+      <span className="flex flex-col items-start gap-1.5">
+        <ProvenanceBadge provenance={provenance} />
+        <span className="text-[14px] leading-5 text-[--color-text-body]">{note}</span>
+      </span>
+    </div>
   );
 }

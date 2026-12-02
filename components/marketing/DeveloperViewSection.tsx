@@ -1,208 +1,257 @@
+import type { ReactNode } from 'react';
+
 import { MARKETING_CONTAINER } from '@/components/marketing/container';
-import { Check, Copy, Flag, StickyNote } from '@/components/ui/icons';
+import { Check, Copy, Download, Globe, Lock, User } from '@/components/ui/icons';
 import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
+import { ReviewStatusBadge } from '@/components/ui/ReviewStatusBadge';
 import { cn } from '@/lib/cn';
 import type { ProvenanceType } from '@/lib/types';
 
-const POINTS: { title: string; description: string; markerClass: string }[] = [
-  {
-    title: 'Decided first',
-    description:
-      'Values you confirmed or corrected, each marked with where it came from: Detected, Inferred, Suggested, or Modified by designer.',
-    markerClass: 'border-solid',
-  },
-  {
-    title: 'Not decided yet, in its own group',
-    description:
-      'Anything you haven’t reviewed stays visible but separate, with the note: check with the designer before building it.',
-    markerClass: 'border-dashed',
-  },
-  {
-    title: 'Built for how developers work',
-    description:
-      'Copy a component as a checklist or the whole handoff as Markdown, flag a value that looks wrong, and mark values as implemented.',
-    markerClass: 'border-dotted',
-  },
+type ValueRow = { property: string; value: string; provenance: ProvenanceType };
+
+// The public example as it is: only the Pay button's corner radius is decided.
+const DECIDED: ValueRow[] = [{ property: 'Corner radius', value: '8px', provenance: 'Detected' }];
+const UNDECIDED: ValueRow[] = [
+  { property: 'Fill', value: '#4F46E5', provenance: 'Detected' },
+  { property: 'Height', value: '56px', provenance: 'Detected' },
+  { property: 'Hover', value: 'darkens 8%', provenance: 'Inferred' },
 ];
 
-type ExampleRow = {
-  property: string;
-  value: string;
-  provenance: ProvenanceType;
-  note?: string;
-  mono?: boolean;
-};
-
-const DECIDED_ROWS: ExampleRow[] = [
-  { property: 'Corner radius', value: '8px', provenance: 'Detected', note: 'Implemented', mono: true },
-  { property: 'Fill', value: '#4F46E5', provenance: 'Detected', mono: true },
-  { property: 'Label', value: 'Pay {order total}', provenance: 'Detected', note: 'Modified by designer' },
-  { property: 'Focus ring', value: '3px primary, offset 2', provenance: 'Inferred', note: 'Modified by designer', mono: true },
+// Same format the share page's "Copy as checklist" writes.
+const CHECKLIST = [
+  '# Ledger · Checkout v3: decided values',
+  '',
+  '## Pay button',
+  '- [ ] Corner radius: 8px',
+  '',
+  '## Card number field',
+  '- [ ] Height: 52px',
+  '- [ ] Corner radius: 8px',
+  '- [ ] Border: 1px #E1E5EC',
 ];
 
-const UNDECIDED_ROWS: ExampleRow[] = [
-  { property: 'Height', value: '48px', provenance: 'Detected', mono: true },
-  { property: 'Hover', value: 'darkens 8%', provenance: 'Inferred', mono: true },
-  { property: 'Loading state', value: 'Spinner only', provenance: 'Suggested' },
+const IMPLEMENTED: { label: string; value: string; done: boolean }[] = [
+  { label: 'Pay button · Corner radius', value: '8px', done: true },
+  { label: 'Card number · Height', value: '52px', done: true },
+  { label: 'Card number · Border', value: '1px #E1E5EC', done: true },
+  { label: 'Expiry · Width', value: '196px', done: false },
 ];
-
-function GroupLabel({ label, count, decided }: { label: string; count: number; decided: boolean }) {
-  return (
-    <tr>
-      <th
-        colSpan={3}
-        scope="colgroup"
-        className="bg-[--color-surface] px-3 py-2 text-left text-[length:var(--font-desktop-caption-medium-size)] font-medium text-[--color-text-primary]"
-      >
-        <span className="inline-flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className={cn(
-              'h-2 w-2 rounded-full border border-[--color-text-primary]',
-              decided && 'bg-[--color-text-primary]',
-            )}
-          />
-          {label}
-          <span className="text-[--color-text-muted]">{count}</span>
-        </span>
-      </th>
-    </tr>
-  );
-}
-
-function Row({ row, muted }: { row: ExampleRow; muted?: boolean }) {
-  return (
-    <tr className="border-t border-[--color-border]">
-      <th
-        scope="row"
-        className={cn(
-          'px-3 py-3 text-left font-normal',
-          muted ? 'text-[--color-text-muted]' : 'text-[--color-text-secondary]',
-        )}
-      >
-        {row.property}
-      </th>
-      <td className={cn('px-3 py-3 text-[--color-text-primary]', row.mono && 'font-mono text-[13px]')}>
-        {row.value}
-      </td>
-      <td className="px-3 py-3">
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <ProvenanceBadge provenance={row.provenance} />
-          {row.note && (
-            <span className="inline-flex items-center gap-1 text-[length:var(--font-desktop-caption-medium-size)] text-[--color-text-muted]">
-              {row.note === 'Implemented' && <Check aria-hidden="true" size={12} />}
-              {row.note}
-            </span>
-          )}
-        </span>
-      </td>
-    </tr>
-  );
-}
 
 /**
- * A static, non-interactive picture of the share view (one component,
- * decided vs not-decided groups), so the developer side of the product is
- * shown rather than described. Same data shape and badges as the real share
- * page; nothing here is clickable.
+ * "What your developer opens" — redesign `01 — Home` → Developer view
+ * (skills pass). Four cards, one per thing a developer does with the link.
+ * Every proof is a static picture of the real share page: nothing here is a
+ * control, so nothing is focusable.
  */
-function ShareViewExample() {
+export function DeveloperViewSection() {
   return (
-    <figure className="overflow-hidden rounded-[--radius-lg] border border-[--color-border] bg-[--color-background] p-4 sm:p-6">
-      <figcaption className="sr-only">
-        Example of the developer&apos;s share view for a Pay button, with decided values listed before values
-        the designer hasn&apos;t reviewed yet.
-      </figcaption>
+    <section id="developer-view" className="scroll-mt-20">
+      <div className={cn(MARKETING_CONTAINER, 'flex flex-col gap-14 py-20')}>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,640px)_400px] lg:items-end lg:justify-between lg:gap-16">
+          <div className="flex flex-col gap-4">
+            <span className="text-[12px] font-semibold uppercase leading-4 tracking-[1.5px] text-[--color-primary]">For developers</span>
+            <h2 className="m-0 text-[32px] font-semibold leading-10 tracking-[-1px] text-[--color-text-primary] sm:text-[48px] sm:leading-[56px]">
+              What your developer opens
+            </h2>
+          </div>
+          <div className="flex flex-col gap-4">
+            <p className="m-0 text-[16px] leading-6 text-[--color-text-body]">
+              One read-only link with everything you decided, and four ways to work with it.
+            </p>
+            <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-[14px] leading-5 text-[--color-text-body]">
+              <li className="inline-flex items-center gap-1.5"><Globe aria-hidden="true" size={15} />Any browser</li>
+              <li className="inline-flex items-center gap-1.5"><User aria-hidden="true" size={15} />No account</li>
+              <li className="inline-flex items-center gap-1.5"><Lock aria-hidden="true" size={15} />Read-only</li>
+            </ul>
+          </div>
+        </div>
 
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex items-baseline gap-2">
-          <span className="font-semibold text-[--color-text-primary]">Pay button</span>
-          <span className="text-[length:var(--font-desktop-caption-medium-size)] text-[--color-text-muted]">
-            Button · Checkout
-          </span>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <Card className="lg:col-span-7" n={1} title="Read what’s decided" body="Decided values first, each with its source. Everything else sits apart, marked to check with you. This is the public example, as it is.">
+            <ReadProof />
+          </Card>
+          <Card className="lg:col-span-5" n={2} title="Copy it the way they work" body="Every decided value as a checklist, or the whole handoff as a Markdown file for a ticket." isDark>
+            <CopyProof />
+          </Card>
+          <Card className="lg:col-span-5" n={3} title="Flag what looks wrong" body="One question about one value, without leaving the page. Your reply shows up right there.">
+            <FlagProof />
+          </Card>
+          <Card className="lg:col-span-7" n={4} title="Mark it implemented" body="They tick values off as they build, and you see the progress.">
+            <ImplementedProof />
+          </Card>
         </div>
       </div>
+    </section>
+  );
+}
 
-      <p className="mt-3 flex items-start gap-2 rounded-[--radius-md] bg-[--color-surface] px-3 py-2 text-[length:var(--font-desktop-caption-medium-size)] text-[--color-text-body]">
-        <StickyNote aria-hidden="true" size={14} className="mt-0.5 shrink-0 text-[--color-text-muted]" />
-        <span>
-          <span className="font-medium text-[--color-text-primary]">Note from the designer:</span> the label
-          always shows the full total, tax included. Never shorten it to &ldquo;Pay&rdquo;.
-        </span>
-      </p>
-
-      <div className="mt-3 overflow-x-auto rounded-[--radius-md] border border-[--color-border]">
-        <table className="w-full min-w-[440px] text-[length:var(--font-desktop-caption-medium-size)]">
-          <thead>
-            <tr className="text-left text-[--color-text-muted]">
-              <th scope="col" className="px-3 py-2 font-medium">Property</th>
-              <th scope="col" className="px-3 py-2 font-medium">Value</th>
-              <th scope="col" className="px-3 py-2 font-medium">Source</th>
-            </tr>
-          </thead>
-          <tbody>
-            <GroupLabel label="Decided" count={DECIDED_ROWS.length} decided />
-            {DECIDED_ROWS.map((row) => (
-              <Row key={row.property} row={row} />
-            ))}
-          </tbody>
-          <tbody>
-            <GroupLabel label="Not decided yet" count={UNDECIDED_ROWS.length} decided={false} />
-            {UNDECIDED_ROWS.map((row) => (
-              <Row key={row.property} row={row} muted />
-            ))}
-          </tbody>
-        </table>
+function Card({ n, title, body, isDark = false, className, children }: { n: number; title: string; body: string; isDark?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <article
+      className={cn(
+        'flex min-w-0 flex-col overflow-hidden rounded-[20px] border',
+        isDark ? 'border-transparent bg-[--color-text-primary]' : 'border-[--color-border] bg-[--color-background]',
+        className,
+      )}
+    >
+      <div className={cn('flex flex-col gap-2.5 p-6 sm:p-8', !isDark && 'border-b border-[--color-border] bg-white')}>
+        <h3 className="m-0 flex items-baseline gap-2.5">
+          <span className={cn('font-mono text-[13px] leading-[18px]', isDark ? 'text-white/60' : 'text-[--color-primary]')}>
+            {String(n).padStart(2, '0')}
+          </span>
+          <span className={cn('text-[20px] font-semibold leading-7', isDark ? 'text-white' : 'text-[--color-text-primary]')}>{title}</span>
+        </h3>
+        <p className={cn('m-0 max-w-[460px] text-[14px] leading-5', isDark ? 'text-white/[0.72]' : 'text-[--color-text-body]')}>{body}</p>
       </div>
+      <div className={cn('flex-1', isDark ? 'pl-6 sm:pl-8' : 'p-5 sm:p-8')}>{children}</div>
+    </article>
+  );
+}
 
-      {/* Inline, not a floating menu: a popover here would cover the
-          provenance badges, which must stay visible (AGENTS.md #2). */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[length:var(--font-desktop-caption-medium-size)] text-[--color-text-muted]">
-        <span>On every row:</span>
-        <span className="inline-flex items-center gap-2 text-[--color-text-body]">
-          <Copy aria-hidden="true" size={13} /> Copy value
+function ReadProof() {
+  return (
+    <figure className="m-0 overflow-hidden rounded-[12px] border border-[--color-border] bg-white shadow-[0_8px_24px_-8px_rgba(15,23,42,0.10)]">
+      <figcaption className="sr-only">The example share page: the Pay button with one decided value and three still to check with the designer.</figcaption>
+      <div className="flex items-center gap-2 border-b border-[--color-border] px-4 py-3">
+        <span className="text-[14px] font-medium leading-5 text-[--color-text-primary]">Ledger · Checkout v3</span>
+        <span className="rounded-[4px] bg-[--color-surface] px-1.5 py-0.5 text-[12px] leading-4 text-[--color-text-secondary]">Example</span>
+        <span className="ml-auto hidden items-center gap-1.5 text-[14px] leading-5 text-[--color-primary] sm:inline-flex">
+          <Copy aria-hidden="true" size={14} />
+          Copy as checklist
         </span>
-        <span className="inline-flex items-center gap-2 text-[--color-text-body]">
-          <Check aria-hidden="true" size={13} /> Mark as implemented
+      </div>
+      <div className="flex flex-col gap-3 p-4 sm:p-5">
+        <span className="flex items-baseline gap-2">
+          <span className="text-[16px] font-semibold leading-6 text-[--color-text-primary]">Pay button</span>
+          <span className="text-[12px] leading-4 text-[--color-text-secondary]">Button · Checkout</span>
         </span>
-        <span className="inline-flex items-center gap-2 text-[--color-text-body]">
-          <Flag aria-hidden="true" size={13} /> Flag this value
+        <span className="rounded-[6px] border-l-[3px] border-[--color-primary] bg-[--color-background] px-3 py-2 text-[12px] leading-[18px] text-[--color-text-body]">
+          Note from the designer: the label always shows the full total, tax included. Never shorten it to “Pay”.
         </span>
+        <div className="overflow-hidden rounded-[8px] border border-[--color-border] text-[14px] leading-5">
+          <GroupHeader decided label="Decided" count={DECIDED.length} />
+          {DECIDED.map((row) => (
+            <ProofRow key={row.property} row={row}>
+              <ReviewStatusBadge status="Confirmed" />
+            </ProofRow>
+          ))}
+          <GroupHeader label="Not decided yet · check with the designer" count={UNDECIDED.length} />
+          {UNDECIDED.map((row) => (
+            <ProofRow key={row.property} row={row} />
+          ))}
+        </div>
       </div>
     </figure>
   );
 }
 
-export function DeveloperViewSection() {
+function GroupHeader({ label, count, decided = false }: { label: string; count: number; decided?: boolean }) {
   return (
-    <section id="developer-view" className="scroll-mt-20">
-      <div className={cn(MARKETING_CONTAINER, 'flex flex-col gap-10 py-20')}>
-        <div className="flex max-w-[720px] flex-col gap-4">
-          <h2 className="text-[28px] font-semibold leading-9 tracking-[-0.5px] text-[--color-text-primary] sm:text-[36px] sm:leading-[44px]">
-            What your developer opens
-          </h2>
-          <p className="text-[--color-text-secondary]">
-            One read-only link in the browser. No account, no seat. What you decided comes first, and anything
-            still open is marked so nobody builds a guess.
-          </p>
-        </div>
+    <span className="flex items-center gap-2 border-b border-[--color-border] bg-[--color-background] px-3 py-2 text-[12px] font-medium leading-4 text-[--color-text-primary] [&:not(:first-child)]:border-t">
+      <span aria-hidden="true" className={cn('h-2 w-2 rounded-full border border-[--color-text-primary]', decided && 'bg-[--color-text-primary]')} />
+      {label}
+      <span className="text-[--color-text-muted]">{count}</span>
+    </span>
+  );
+}
 
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-12">
-          <ul className="flex flex-col gap-8">
-            {POINTS.map((point) => (
-              <li
-                key={point.title}
-                className={cn('flex flex-col gap-2 border-l-2 border-[--color-text-muted] pl-4', point.markerClass)}
-              >
-                <span className="font-semibold text-[--color-text-primary]">{point.title}</span>
-                <p className="text-[--color-text-secondary]">{point.description}</p>
-              </li>
-            ))}
-          </ul>
+function ProofRow({ row, children }: { row: ValueRow; children?: ReactNode }) {
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[--color-border] px-3 py-2.5 last:border-b-0">
+      <span className="w-24 shrink-0 text-[--color-text-secondary] sm:w-32">{row.property}</span>
+      <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-[--color-text-primary]">{row.value}</span>
+      <span className="flex shrink-0 flex-wrap items-center gap-2">
+        <ProvenanceBadge provenance={row.provenance} />
+        {children}
+      </span>
+    </span>
+  );
+}
 
-          <ShareViewExample />
-        </div>
+function CopyProof() {
+  return (
+    <figure className="m-0 overflow-hidden rounded-l-[12px] border border-r-0 border-white/10 bg-white/[0.04]">
+      <figcaption className="sr-only">The checklist “Copy as checklist” puts on the clipboard.</figcaption>
+      <div className="flex items-center gap-5 border-b border-white/10 px-4 py-3 text-[14px] leading-5">
+        <span className="inline-flex items-center gap-1.5 font-medium text-white">
+          <Check aria-hidden="true" size={14} />
+          Copied
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-white/60">
+          <Download aria-hidden="true" size={14} />
+          Download as Markdown
+        </span>
       </div>
-    </section>
+      <pre className="m-0 overflow-x-auto p-4 font-mono text-[13px] leading-[23px] text-white/85">{CHECKLIST.join('\n')}</pre>
+    </figure>
+  );
+}
+
+function FlagProof() {
+  return (
+    <figure className="m-0 flex flex-col gap-3 rounded-[12px] border border-[--color-border] bg-white p-4 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.10)]">
+      <figcaption className="sr-only">A developer’s flag on the Pay button’s height, with the designer’s reply.</figcaption>
+      <span className="flex items-center gap-3 text-[14px] leading-5">
+        <span className="text-[--color-text-secondary]">Height</span>
+        <span className="font-mono text-[13px] text-[--color-text-primary]">56px</span>
+        <span className="ml-auto">
+          <ReviewStatusBadge status="Resolved" />
+        </span>
+      </span>
+      <span className="flex flex-col gap-1.5">
+        <span className="text-[12px] font-medium leading-4 text-[--color-text-secondary]">Flag from your developer</span>
+        <span className="rounded-[8px] bg-[--color-background] px-3 py-2.5 text-[14px] leading-5 text-[--color-text-primary]">
+          Is 56px right on phones too? It looks taller than the other buttons at 375.
+        </span>
+      </span>
+      <span className="flex flex-col gap-1.5">
+        <span className="text-[12px] font-medium leading-4 text-[--color-primary]">Designer’s reply</span>
+        <span className="rounded-[8px] border-l-[3px] border-[--color-primary] bg-[--color-primary-light] px-3 py-2.5 text-[14px] leading-5 text-[--color-text-primary]">
+          Yes, 56px on every size: it’s the tap target for the main action.
+        </span>
+      </span>
+    </figure>
+  );
+}
+
+function ImplementedProof() {
+  const done = IMPLEMENTED.filter((item) => item.done).length;
+  return (
+    <figure className="m-0 grid grid-cols-1 gap-6 rounded-[12px] border border-[--color-border] bg-white p-5 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.10)] sm:grid-cols-[200px_minmax(0,1fr)] sm:p-6">
+      <figcaption className="sr-only">Progress on the example: {done} of 8 decided values marked implemented.</figcaption>
+      <span className="flex flex-col gap-3">
+        <span className="flex items-baseline gap-2">
+          <span className="text-[48px] font-semibold leading-[52px] tracking-[-1px] text-[--color-text-primary]">{done}</span>
+          <span className="text-[14px] leading-5 text-[--color-text-body]">of 8 implemented</span>
+        </span>
+        <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-[--color-surface]">
+          <span className="block h-full rounded-full bg-[--color-primary]" style={{ width: `${(done / 8) * 100}%` }} />
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-[12px] leading-4 text-[--color-text-secondary]">
+          <Check aria-hidden="true" size={12} />
+          Shows on the designer’s side too
+        </span>
+      </span>
+      <ul className="m-0 flex list-none flex-col p-0">
+        {IMPLEMENTED.map((item) => (
+          <li key={item.label} className="flex items-center gap-3 border-t border-[--color-border] py-2.5 text-[14px] leading-5">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border',
+                item.done ? 'border-[--color-primary] bg-[--color-primary] text-white' : 'border-[--color-border] bg-white',
+              )}
+            >
+              {item.done && <Check size={11} />}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-[--color-text-body]">
+              {item.label}
+              <span className="sr-only">{item.done ? ', implemented' : ', not yet'}</span>
+            </span>
+            <span className="shrink-0 font-mono text-[13px] text-[--color-text-secondary]">{item.value}</span>
+          </li>
+        ))}
+      </ul>
+    </figure>
   );
 }
