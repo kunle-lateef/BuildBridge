@@ -50,6 +50,7 @@ import {
   Note01Icon,
   Notification01Icon,
   PauseIcon,
+  PlayIcon,
   PlusSignIcon,
   Refresh01Icon,
   Search01Icon,
@@ -123,6 +124,7 @@ export const Menu = makeIcon(Menu01Icon, 'Menu');
 export const MessageSquareWarning = makeIcon(BubbleChatIcon, 'MessageSquareWarning');
 export const MoreHorizontal = makeIcon(MoreHorizontalIcon, 'MoreHorizontal');
 export const Pause = makeIcon(PauseIcon, 'Pause');
+export const Play = makeIcon(PlayIcon, 'Play');
 export const Plus = makeIcon(PlusSignIcon, 'Plus');
 export const Replay = makeIcon(Refresh01Icon, 'Replay');
 export const Search = makeIcon(Search01Icon, 'Search');

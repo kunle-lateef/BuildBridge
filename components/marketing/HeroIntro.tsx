@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { MARKETING_CONTAINER } from '@/components/marketing/container';
-import { HeroRecording } from '@/components/marketing/HeroRecording';
+import { HeroLoop } from '@/components/marketing/HeroLoop';
 import { buttonVariants } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 
@@ -18,18 +18,16 @@ const TEXT_ITEM_COUNT = 3;
  * window full width underneath, large enough to read.
  *
  * Owns the one-time entrance: the text staggers in on first paint, and only
- * once it has landed does HeroRecording start playing, so the hero
- * reads as one sequence (read this, now watch it happen). The recording
- * plays once and stops on "Ready to share".
+ * once it has landed does the Review window (HeroLoop) fade in, so the hero
+ * reads as one sequence (read this, now watch it happen). The loop is an
+ * illustration built from product components, not a recording.
  */
 export function HeroIntro() {
   const [visibleCount, setVisibleCount] = useState(0);
   const [cardIn, setCardIn] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setReducedMotion(reduced);
 
     if (reduced) {
       setVisibleCount(TEXT_ITEM_COUNT);
@@ -86,7 +84,7 @@ export function HeroIntro() {
           cardIn ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0',
         )}
       >
-        <HeroRecording startDelayMs={reducedMotion ? 0 : TEXT_ITEM_COUNT * STAGGER_MS} />
+        <HeroLoop />
       </div>
     </div>
   );
