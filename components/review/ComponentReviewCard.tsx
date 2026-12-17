@@ -40,6 +40,8 @@ type ComponentReviewCardProps = {
   /** The component's pin number on its screen, matching the canvas. */
   pinNumber?: number | null;
   defaultOpen?: boolean;
+  /** From the Findings panel's chips: show only this provenance tier's rows. */
+  provenanceFilter?: ProvenanceType | null;
 };
 
 type Row = {
@@ -53,7 +55,7 @@ type Row = {
   isImplemented: boolean;
 };
 
-const GROUP_ORDER: ProvenanceType[] = ['Detected', 'Inferred', 'Suggested'];
+export const GROUP_ORDER: ProvenanceType[] = ['Detected', 'Inferred', 'Suggested'];
 const GROUP_COLOR: Record<ProvenanceType, string> = {
   Detected: 'text-[--color-detected]',
   Inferred: 'text-[--color-inferred]',
@@ -86,6 +88,7 @@ export function ComponentReviewCard({
   states,
   pinNumber,
   defaultOpen = false,
+  provenanceFilter = null,
 }: ComponentReviewCardProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -133,13 +136,14 @@ export function ComponentReviewCard({
   }));
 
   function renderGroup(title: string, rows: Row[]) {
-    if (rows.length === 0) return null;
+    if (rows.filter((row) => !provenanceFilter || row.provenance === provenanceFilter).length === 0) return null;
     return (
       <div className="flex flex-col">
         <span className="px-4 pb-0.5 pt-3 text-[12px] font-medium leading-4 tracking-[0.2px] text-[--color-text-primary]">
           {title}
         </span>
         {GROUP_ORDER.map((group) => {
+          if (provenanceFilter && group !== provenanceFilter) return null;
           const groupRows = rows.filter((row) => row.provenance === group);
           if (groupRows.length === 0) return null;
           return (
@@ -227,7 +231,7 @@ export function ComponentReviewCard({
 
 function FindingRow({ row, isSelected, onSelect }: { row: Row; isSelected: boolean; onSelect: () => void }) {
   return (
-    <div data-finding-row className={cn('flex flex-col gap-2 px-4 py-2 pr-3', isSelected && 'bg-[--color-background]')}>
+    <div data-finding-row data-finding-key={`${row.findingType}:${row.id}`} className={cn('flex flex-col gap-2 px-4 py-2 pr-3', isSelected && 'bg-[--color-background]')}>
       <button type="button" data-review-nav="row" onClick={onSelect} aria-expanded={isSelected} className="flex items-center gap-2 text-left">
         <span className="w-[96px] shrink-0 truncate text-[14px] leading-5 text-[--color-text-secondary]">{row.label}</span>
         <span

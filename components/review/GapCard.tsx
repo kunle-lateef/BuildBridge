@@ -1,9 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { recordDesignerDecision } from '@/app/(dashboard)/handoffs/[handoffId]/actions';
+import { RejectReasonPrompt } from '@/components/review/RejectReasonPrompt';
+import { useReasonHold } from '@/components/review/ReviewQueue';
 import { Button } from '@/components/ui/Button';
 import { AlertCircle, ArrowRight } from '@/components/ui/icons';
 import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
@@ -29,7 +31,8 @@ export type PanelGap = {
   delta: number;
 };
 
-export const isOpenGap = (gap: Pick<PanelGap, 'status'>) => gap.status === 'Open' || gap.status === 'InReview';
+export const isOpenGap = (gap: Pick<PanelGap, 'status'>) =>
+  gap.status === 'Open' || gap.status === 'InReview';
 
 type GapCardProps = {
   gap: PanelGap;
@@ -58,24 +61,69 @@ export function GapCard({ gap, impact, isLast }: GapCardProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isOpenStatus = isOpenGap(gap);
+  // After Not a gap: the Reject is saved, the optional reason is asked for in
+  // the card, and the list refreshes once it's answered or skipped.
+  const [rejectedDecisionId, setRejectedDecisionId] = useState<string | null>(null);
+  const needsRefresh = useRef(false);
+  const reasonHold = useReasonHold();
+  const holdKey = `HandoffIssue:${gap.id}`;
+  const releaseRef = useRef<() => void>(() => {});
+  releaseRef.current = () => reasonHold?.release(holdKey);
 
-  async function decide(action: 'Override' | 'Confirm' | 'Reject', message: string, newValue?: string) {
+  useEffect(
+    () => () => {
+      if (needsRefresh.current) {
+        releaseRef.current();
+        router.refresh();
+      }
+    },
+    [router],
+  );
+
+  async function decide(
+    action: 'Override' | 'Confirm' | 'Reject',
+    message: string,
+    newValue?: string,
+  ) {
     setIsSubmitting(true);
     setError(null);
-    const result = await recordDesignerDecision({ findingType: 'HandoffIssue', findingReference: gap.id, action, newValue });
+    const result = await recordDesignerDecision({
+      findingType: 'HandoffIssue',
+      findingReference: gap.id,
+      action,
+      newValue,
+    });
     setIsSubmitting(false);
     if (!result.ok) {
       setError(result.error.message);
       return;
     }
-    setIsOpen(false);
     toast(message);
+    if (action === 'Reject') {
+      needsRefresh.current = true;
+      reasonHold?.hold(holdKey);
+      setRejectedDecisionId(result.data.decisionId);
+      return;
+    }
+    setIsOpen(false);
+    router.refresh();
+  }
+
+  function finishReason() {
+    needsRefresh.current = false;
+    releaseRef.current();
+    setRejectedDecisionId(null);
+    setIsOpen(false);
     router.refresh();
   }
 
   if (!isOpen) {
     return (
-      <div id={`issue-${gap.id}`} className={cn('scroll-mt-20', !isLast && 'border-b border-[--color-border]')}>
+      <div
+        id={`issue-${gap.id}`}
+        data-finding-key={`HandoffIssue:${gap.id}`}
+        className={cn('scroll-mt-20', !isLast && 'border-b border-[--color-border]')}
+      >
         <button
           type="button"
           data-review-nav="gap"
@@ -94,7 +142,11 @@ export function GapCard({ gap, impact, isLast }: GapCardProps) {
             </span>
           )}
           {!isOpenStatus && <ReviewStatusBadge status={gap.status} />}
-          <ArrowRight aria-hidden="true" size={16} className="shrink-0 text-[--color-text-secondary]" />
+          <ArrowRight
+            aria-hidden="true"
+            size={16}
+            className="shrink-0 text-[--color-text-secondary]"
+          />
         </button>
       </div>
     );
@@ -105,6 +157,7 @@ export function GapCard({ gap, impact, isLast }: GapCardProps) {
   return (
     <div
       id={`issue-${gap.id}`}
+      data-finding-key={`HandoffIssue:${gap.id}`}
       className="m-[-1px] flex scroll-mt-20 flex-col gap-2 rounded-[8px] border-[1.5px] border-[--color-error] bg-white px-3 py-3"
     >
       <div className="flex flex-wrap items-center gap-2 text-[12px] leading-4 text-[--color-text-secondary]">
@@ -121,20 +174,35 @@ export function GapCard({ gap, impact, isLast }: GapCardProps) {
         </button>
       </div>
 
-      <h4 className="m-0 pt-1 text-[16px] font-semibold leading-6 text-[--color-text-primary]">{gap.title}</h4>
+      <h4 className="m-0 pt-1 text-[16px] font-semibold leading-6 text-[--color-text-primary]">
+        {gap.title}
+      </h4>
       <p className="m-0 text-[14px] leading-5 text-[--color-text-secondary]">{gap.description}</p>
       {gap.recommendation && (
         <p className="m-0 text-[14px] leading-5 text-[--color-text-secondary]">
-          <span className="font-semibold text-[--color-text-body]">Suggested fix:</span> {gap.recommendation}
+          <span className="font-semibold text-[--color-text-body]">Suggested fix:</span>{' '}
+          {gap.recommendation}
         </p>
       )}
       {impact === 'Makes it ready' && (
-        <span className="text-[12px] font-medium leading-4 text-[--color-text-body]">→ Answering this makes the handoff ready</span>
+        <span className="text-[12px] font-medium leading-4 text-[--color-text-body]">
+          → Answering this makes the handoff ready
+        </span>
       )}
 
-      {isOpenStatus ? (
+      {rejectedDecisionId ? (
+        <RejectReasonPrompt
+          findingType="HandoffIssue"
+          decisionId={rejectedDecisionId}
+          onDone={finishReason}
+          className="mt-2"
+        />
+      ) : isOpenStatus ? (
         <>
-          <label htmlFor={`answer-${gap.id}`} className="pt-2 text-[14px] font-medium leading-5 text-[--color-text-body]">
+          <label
+            htmlFor={`answer-${gap.id}`}
+            className="pt-2 text-[14px] font-medium leading-5 text-[--color-text-body]"
+          >
             Your answer
           </label>
           <textarea
@@ -150,7 +218,10 @@ export function GapCard({ gap, impact, isLast }: GapCardProps) {
             Developers see this as the confirmed behavior.
           </span>
           {error && (
-            <p role="alert" className="m-0 flex items-center gap-1.5 text-[14px] font-medium leading-5 text-[--color-error]">
+            <p
+              role="alert"
+              className="m-0 flex items-center gap-1.5 text-[14px] font-medium leading-5 text-[--color-error]"
+            >
               <AlertCircle aria-hidden="true" size={14} />
               {error}
             </p>
@@ -163,7 +234,12 @@ export function GapCard({ gap, impact, isLast }: GapCardProps) {
             >
               {isSubmitting ? 'Saving…' : 'Save answer'}
             </Button>
-            <Button type="button" variant="ghost" disabled={isSubmitting} onClick={() => setIsOpen(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={isSubmitting}
+              onClick={() => setIsOpen(false)}
+            >
               Cancel
             </Button>
           </div>

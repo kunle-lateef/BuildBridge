@@ -109,6 +109,7 @@ Field types below are illustrative, not binding to a specific Postgres type — 
 | id, handoffId, findingType, findingReference | `findingType` is the discriminator (`Component \| Specification \| ComponentState \| ResponsiveRule \| HandoffIssue`) — it says which table `findingReference` points into. Without it the reference can't be resolved; a bare ID alone doesn't say which of the five finding tables to look in. |
 | action | `Confirm \| Modify \| Reject \| Override` |
 | previousValue, newValue, note | |
+| rejectReason | Optional, only on a `Reject`: `WrongValue \| NotInDesign \| NotNeeded` for values, `AlreadyCovered \| NotNeededHere \| AIMisread` for gaps. Added with the developer's approval (Review reject reasons). Set at most once, by the decision's author; metadata only, it never changes what the decision does or the readiness score. |
 | createdBy, createdAt | |
 
 ### DesignerNote
@@ -162,6 +163,7 @@ AIConversation 1—* AIMessage
   - `IssueStatus`: `Open | InReview | Resolved | Dismissed`
   - `DesignerDecisionAction`: `Confirm | Modify | Reject | Override`
   - `FindingType`: `Component | Specification | ComponentState | ResponsiveRule | HandoffIssue`
+  - `RejectReason` (`DesignerDecision.rejectReason`): `WrongValue | NotInDesign | NotNeeded | AlreadyCovered | NotNeededHere | AIMisread` — approved by the developer with the Review reject reasons.
   - `PlanTier`: `Free | Paid`
   - `ReadinessCategory`: `VisualSpecifications | Components | ResponsiveBehavior | InteractionStates | EdgeCases | Accessibility` — added in Phase 0, not originally in this list. The six category names are unambiguous (identical wording in `architecture.md`'s readiness formula and the product prompt), and `lib/readiness.ts`'s correctness depends on exact matching, so `HandoffIssue.category` is this enum rather than a free-text field.
   - `SpecificationCategory`: `Spacing | Typography | Color | Dimensions | Border | Radius | Shadow` — added in Phase 0, same reasoning (unambiguous set named in `architecture.md`'s pipeline stage 2).

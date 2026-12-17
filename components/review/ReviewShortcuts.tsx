@@ -81,6 +81,8 @@ export function ReviewShortcuts() {
           ['Confirm', ['C']],
           ['Modify', ['M']],
           ['Reject', ['R']],
+          ['Why it was rejected (optional)', ['1', '2', '3']],
+          ['Skip the reason', ['Esc']],
         ]}
       />
       <ShortcutGroup

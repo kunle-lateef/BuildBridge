@@ -1,9 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { recordDesignerDecision } from '@/app/(dashboard)/handoffs/[handoffId]/actions';
+import { RejectReasonPrompt } from '@/components/review/RejectReasonPrompt';
+import { useReasonHold } from '@/components/review/ReviewQueue';
 import { Button } from '@/components/ui/Button';
 import { AlertCircle } from '@/components/ui/icons';
 import { Textarea } from '@/components/ui/Textarea';
@@ -45,12 +47,37 @@ export function DecisionControls({
   const [editedValue, setEditedValue] = useState(currentValue);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // After a Reject: the decision is saved, the optional reason is asked for
+  // here, and the list refreshes once it's answered or skipped.
+  const [rejectedDecisionId, setRejectedDecisionId] = useState<string | null>(null);
+  const needsRefresh = useRef(false);
+  const reasonHold = useReasonHold();
+  const holdKey = `${findingType}:${findingReference}`;
+  const releaseRef = useRef<() => void>(() => {});
+  releaseRef.current = () => reasonHold?.release(holdKey);
+
+  // Moving to another row (J/K, a click) unmounts this while the reason is
+  // still being asked: the Reject stands, so refresh the list anyway.
+  useEffect(
+    () => () => {
+      if (needsRefresh.current) {
+        releaseRef.current();
+        router.refresh();
+      }
+    },
+    [router],
+  );
 
   async function submit(action: 'Confirm' | 'Modify' | 'Reject' | 'Override', newValue?: string) {
     setIsSubmitting(true);
     setError(null);
 
-    const result = await recordDesignerDecision({ findingType, findingReference, action, newValue });
+    const result = await recordDesignerDecision({
+      findingType,
+      findingReference,
+      action,
+      newValue,
+    });
 
     setIsSubmitting(false);
 
@@ -61,7 +88,29 @@ export function DecisionControls({
 
     setPendingAction(null);
     toast(ACTION_MESSAGE[action]);
+    if (action === 'Reject') {
+      needsRefresh.current = true;
+      reasonHold?.hold(holdKey);
+      setRejectedDecisionId(result.data.decisionId);
+      return;
+    }
     router.refresh();
+  }
+
+  if (rejectedDecisionId) {
+    return (
+      <RejectReasonPrompt
+        findingType={findingType}
+        decisionId={rejectedDecisionId}
+        className={className}
+        onDone={() => {
+          needsRefresh.current = false;
+          releaseRef.current();
+          setRejectedDecisionId(null);
+          router.refresh();
+        }}
+      />
+    );
   }
 
   if (pendingAction) {
@@ -89,7 +138,13 @@ export function DecisionControls({
           >
             {isSubmitting ? 'Saving…' : 'Save change'}
           </Button>
-          <Button type="button" variant="secondary" size="sm" disabled={isSubmitting} onClick={() => setPendingAction(null)}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={isSubmitting}
+            onClick={() => setPendingAction(null)}
+          >
             Cancel
           </Button>
         </div>

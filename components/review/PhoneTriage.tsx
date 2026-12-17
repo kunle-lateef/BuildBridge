@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
 import { emailReviewLink, recordDesignerDecision, replyToDeveloperFlag, updateDeveloperFlagStatus } from '@/app/(dashboard)/handoffs/[handoffId]/actions';
+import { RejectReasonPrompt } from '@/components/review/RejectReasonPrompt';
 import { Button } from '@/components/ui/Button';
 import { ArrowLeft, ChevronRight, Flag } from '@/components/ui/icons';
 import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
@@ -301,6 +302,9 @@ function TriageStep({ item, position, total, onBack, onDone }: {
   onBack: () => void;
   onDone: (outcome: 'gap' | 'flag' | 'skip') => void;
 }) {
+  // While the reason sheet shows, Not a gap is already recorded: Skip would
+  // count it as skipped, so it steps aside until a reason or Skip is chosen.
+  const [isAskingReason, setIsAskingReason] = useState(false);
   return (
     <div className="flex flex-col gap-4 pb-24">
       <TopBar
@@ -311,13 +315,15 @@ function TriageStep({ item, position, total, onBack, onDone }: {
         }
         title={`${position} of ${total}`}
         right={
-          <button type="button" onClick={() => onDone('skip')} className="h-11 px-3 text-[14px] leading-5 text-[--color-text-secondary]">
-            Skip
-          </button>
+          isAskingReason ? null : (
+            <button type="button" onClick={() => onDone('skip')} className="h-11 px-3 text-[14px] leading-5 text-[--color-text-secondary]">
+              Skip
+            </button>
+          )
         }
       />
       {item.kind === 'gap' ? (
-        <GapStep gap={item} onDone={onDone} />
+        <GapStep gap={item} onDone={onDone} onAskingReason={setIsAskingReason} />
       ) : (
         <FlagStep flag={item} onDone={onDone} />
       )}
@@ -325,11 +331,18 @@ function TriageStep({ item, position, total, onBack, onDone }: {
   );
 }
 
-function GapStep({ gap, onDone }: { gap: TriageGap; onDone: (outcome: 'gap') => void }) {
+function GapStep({ gap, onDone, onAskingReason }: {
+  gap: TriageGap;
+  onDone: (outcome: 'gap') => void;
+  onAskingReason: (isAsking: boolean) => void;
+}) {
   const { toast } = useToast();
   const [answer, setAnswer] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // After Not a gap: the optional reason sheet, in place of the sticky bar
+  // (Figma "Phone triage — Proposal · Not a gap asks why").
+  const [rejectedDecisionId, setRejectedDecisionId] = useState<string | null>(null);
 
   async function decide(action: 'Override' | 'Reject') {
     setIsSaving(true);
@@ -343,6 +356,11 @@ function GapStep({ gap, onDone }: { gap: TriageGap; onDone: (outcome: 'gap') => 
     setIsSaving(false);
     if (!result.ok) {
       setError(result.error.message);
+      return;
+    }
+    if (action === 'Reject' && result.data.decisionId) {
+      setRejectedDecisionId(result.data.decisionId);
+      onAskingReason(true);
       return;
     }
     toast(action === 'Override' ? 'Answer saved' : 'Marked as not a gap');
@@ -361,6 +379,7 @@ function GapStep({ gap, onDone }: { gap: TriageGap; onDone: (outcome: 'gap') => 
       {gap.recommendation && (
         <p className="m-0 text-[14px] leading-5 text-[--color-text-secondary]">Suggested fix: {gap.recommendation}</p>
       )}
+      {rejectedDecisionId === null && (
       <label className="flex flex-col gap-2">
         <span className="sr-only">Your answer</span>
         <textarea
@@ -372,6 +391,7 @@ function GapStep({ gap, onDone }: { gap: TriageGap; onDone: (outcome: 'gap') => 
           className="w-full resize-none rounded-[8px] border border-[--color-border] bg-white px-3 py-3 text-[16px] leading-6 text-[--color-text-body]"
         />
       </label>
+      )}
       {gap.impact && (
         <p className="m-0 text-[12px] leading-4 tracking-[0.2px] text-[--color-text-secondary]">
           {gap.impact === 'ready' ? 'Answering this makes the handoff ready.' : `Answering this adds about ${gap.impact}% readiness.`}
@@ -382,6 +402,21 @@ function GapStep({ gap, onDone }: { gap: TriageGap; onDone: (outcome: 'gap') => 
           {error}
         </p>
       )}
+      {rejectedDecisionId ? (
+        <>
+        {/* Room to scroll the gap clear of the sheet (the step already leaves the sticky bar's 96px). */}
+        <div aria-hidden="true" className="h-52 shrink-0" />
+        <RejectReasonPrompt
+          variant="sheet"
+          findingType="HandoffIssue"
+          decisionId={rejectedDecisionId}
+          onDone={() => {
+            onAskingReason(false);
+            onDone('gap');
+          }}
+        />
+        </>
+      ) : (
       <StickyBar>
         <Button size="lg" className="flex-1" disabled={isSaving || !answer.trim()} onClick={() => void decide('Override')}>
           {isSaving ? 'Saving…' : 'Save answer'}
@@ -390,6 +425,7 @@ function GapStep({ gap, onDone }: { gap: TriageGap; onDone: (outcome: 'gap') => 
           Not a gap
         </Button>
       </StickyBar>
+      )}
     </>
   );
 }
