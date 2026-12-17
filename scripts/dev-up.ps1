@@ -18,6 +18,16 @@ function Test-PortOpen($port) {
     return $null -ne $conn
 }
 
+# The command line of whatever listens on $port, or $null. Used to tell this
+# repo's dev server apart from another project's on the same port.
+function Get-PortOwnerCommandLine($port) {
+    $conn = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($null -eq $conn) { return $null }
+    $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$($conn.OwningProcess)" -ErrorAction SilentlyContinue
+    if ($null -eq $proc -or $null -eq $proc.CommandLine) { return '' }
+    return $proc.CommandLine
+}
+
 Write-Host "== BuildBridge local services ==" -ForegroundColor Cyan
 
 # 1. Redis (Memurai) - installed as an auto-starting Windows service, so
@@ -49,11 +59,20 @@ else {
     Write-Warning "minio.exe not found at expected path - install via 'winget install --id MinIO.Server -e'."
 }
 
-# 3. Next.js dev server
-if (Test-PortOpen 3000) {
+# 3. Next.js dev server. Port 3000 may belong to another project's dev
+# server: only treat it as ours if the listening process runs from this repo.
+# Otherwise start ours anyway; Next.js moves to the next free port and prints
+# it in its window.
+$devUrl = 'http://localhost:3000'
+$port3000Owner = Get-PortOwnerCommandLine 3000
+if ($null -ne $port3000Owner -and $port3000Owner.IndexOf($repoRoot, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
     Write-Host "Dev server: already running" -ForegroundColor Green
 }
 else {
+    if ($null -ne $port3000Owner) {
+        Write-Warning "Port 3000 is taken by another program, not this repo's dev server:`n  $port3000Owner`nStarting BuildBridge anyway; it will use the next free port (see its window)."
+        $devUrl = 'the URL shown in the dev server window'
+    }
     Write-Host "Starting dev server..."
     Start-Process powershell -ArgumentList @('-NoExit', '-Command', "Set-Location '$repoRoot'; npm run dev") -WindowStyle Normal
 }
@@ -80,4 +99,4 @@ else {
     Start-Process powershell -ArgumentList @('-NoExit', '-Command', "Set-Location '$repoRoot'; npm run worker:notifications") -WindowStyle Normal
 }
 
-Write-Host "== Done. Give it a few seconds, then check http://localhost:3000 ==" -ForegroundColor Cyan
+Write-Host "== Done. Give it a few seconds, then check $devUrl ==" -ForegroundColor Cyan
