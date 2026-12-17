@@ -38,6 +38,7 @@ import { getGapAnswers } from '@/lib/gapAnswers';
 import { getLatestDecisions } from '@/lib/latestDecisions';
 import { explainReadiness, rankNextBestActions, SEVERITY_DEDUCTIONS } from '@/lib/readiness';
 import { buildReanalysisSummary } from '@/lib/reanalysis';
+import { computeReviewCounts } from '@/lib/review-counts';
 import { buildScreenPins } from '@/lib/screenPins';
 import { createSignedReadUrl } from '@/lib/storage';
 import type { AnalysisRunStatus, ProvenanceType } from '@/lib/types';
@@ -268,13 +269,12 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
   });
   const pinKeyFor = (componentId: string) => `component:${componentId}` as const;
 
-  // Review progress, for the header line and the tab/"to review" counts.
-  // Findings are the four AI-generated, designer-reviewable kinds; gaps
-  // count separately as open until resolved or dismissed.
-  const allFindings = [...components, ...allSpecifications, ...allStates, ...responsiveRules];
-  const reviewedFindingCount = allFindings.filter((finding) => finding.reviewStatus !== 'Unreviewed').length;
-  const openGapCount = issues.filter((issue) => issue.status === 'Open' || issue.status === 'InReview').length;
-  const toReviewCount = allFindings.length - reviewedFindingCount + openGapCount;
+  // Review progress, from one function so the header, the tabs, the panel,
+  // the navigator and guided review can't disagree (lib/review-counts.ts).
+  // The Review tab covers gaps and component values; responsive rules are
+  // reviewed and counted on the Responsive tab.
+  const reviewCounts = computeReviewCounts({ components, responsiveRules, issues });
+  const toReviewCount = reviewCounts.toReview;
   const openFlagCount = developerFlags.filter((flag) => flag.status === 'Open').length;
 
   const screenNameById = new Map(screens.map((screen) => [screen.id, screen.name]));
@@ -409,8 +409,9 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
     expiresAt: link.expiresAt?.toISOString() ?? null,
   }));
 
-  // Guided review (?guided=1): everything still to decide, in the order
-  // the guided panel walks it: gaps by severity, then values by provenance.
+  // Guided review (?guided=1): what the Review tab lists, in the order the
+  // guided panel walks it: gaps by severity, then values by provenance.
+  // Responsive rules stay on the Responsive tab, as in the findings panel.
   const isGuided = guidedParam === '1' && tab === 'review';
   const isReady = handoff.readinessScore !== null && unresolvedCriticalCount === 0;
   const severityRank: Record<string, number> = { Critical: 0, High: 1, Medium: 2, Low: 3, Recommendation: 4 };
@@ -486,21 +487,6 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
           pin: pinFor(component.id),
         })),
     ]),
-    ...responsiveRules
-      .filter((rule) => rule.reviewStatus === 'Unreviewed')
-      .map(
-        (rule): GuidedItem => ({
-          key: `ResponsiveRule:${rule.id}`,
-          findingType: 'ResponsiveRule',
-          id: rule.id,
-          group: rule.provenance,
-          title: `${rule.screen?.name ?? 'Screen'} · ${rule.viewportCategory}`,
-          value: rule.behavior,
-          where: rule.screen?.name ?? null,
-          provenance: rule.provenance,
-          pin: pinFor(rule.componentId),
-        }),
-      ),
   ];
 
   const analysisBlock = processedScreens.length > 0 && (
@@ -681,10 +667,10 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
             menu={actionsMenu}
             readinessScore={handoff.readinessScore}
             criticalOpenCount={unresolvedCriticalCount}
-            reviewedCount={reviewedFindingCount + (issues.length - openGapCount)}
-            findingCount={allFindings.length + issues.length}
+            reviewedCount={reviewCounts.overall.reviewed}
+            findingCount={reviewCounts.overall.total}
             items={triageItems}
-            valuesLeft={allFindings.length - reviewedFindingCount}
+            valuesLeft={reviewCounts.valuesToReview}
             shareSecondary={components.length > 0 ? shareOrPreview('secondary') : null}
             sharePrimary={components.length > 0 ? shareOrPreview('primary') : null}
           />
@@ -697,8 +683,8 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
           readinessScore={handoff.readinessScore}
           breakdown={handoff.readinessScore === null ? undefined : { ...explainReadiness(issues), deductions: SEVERITY_DEDUCTIONS }}
           criticalOpenCount={unresolvedCriticalCount}
-          reviewedCount={reviewedFindingCount + (issues.length - openGapCount)}
-          findingCount={allFindings.length + issues.length}
+          reviewedCount={reviewCounts.overall.reviewed}
+          findingCount={reviewCounts.overall.total}
           actions={
             <>
               <AskBuildBridgeFab handoffId={handoff.id} handoffName={handoff.name} variant="text" />
@@ -752,7 +738,7 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
           tabs={[
             { key: 'review', label: 'Review', count: toReviewCount },
             { key: 'screens', label: 'Screens', count: processedScreens.length },
-            { key: 'responsive', label: 'Responsive', count: responsiveRules.length },
+            { key: 'responsive', label: 'Responsive', count: reviewCounts.responsiveToReview },
             { key: 'feedback', label: 'Developer feedback', count: openFlagCount },
             { key: 'history', label: 'History' },
             { key: 'notes', label: 'Notes' },
@@ -780,7 +766,7 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
               handoffId={handoff.id}
               handoffName={handoff.name}
               toReviewCount={toReviewCount}
-              reviewedCount={reviewedFindingCount + (issues.length - openGapCount)}
+              reviewedCount={reviewCounts.reviewed}
               notice={components.length === 0 ? analysisBlock : undefined}
               reanalysis={buildReanalysisSummary({
                 entries: changelogEntries,

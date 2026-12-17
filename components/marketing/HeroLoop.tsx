@@ -265,7 +265,9 @@ function ReadinessMeter({ frame, wide = false }: { frame: HeroFrame; wide?: bool
 
 function StageHeader({ frame }: { frame: HeroFrame }) {
   const ready = isReadyFrame(frame);
-  const { reviewed } = counts(frame);
+  // Same total as the To review count: gaps count as findings to review,
+  // as on the real Review page header.
+  const { decisions } = counts(frame);
   return (
     <div className="hidden items-center gap-4 border-b border-[--color-border] px-6 lg:flex">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -297,7 +299,7 @@ function StageHeader({ frame }: { frame: HeroFrame }) {
             )}
             <ReadinessMeter frame={frame} />
             <span className="tabular-nums">
-              {frame.score}% readiness · {reviewed} of {FINDING_COUNT} reviewed
+              {frame.score}% readiness · {decisions} of {FINDING_COUNT + OPEN_GAP_COUNT} reviewed
             </span>
           </span>
         )}
@@ -319,7 +321,9 @@ function StageHeader({ frame }: { frame: HeroFrame }) {
 /** Phones and tablets: the Review page's status card, in place of the header. */
 function PhoneStatus({ frame }: { frame: HeroFrame }) {
   const ready = isReadyFrame(frame);
-  const { reviewed } = counts(frame);
+  // Same total as the To review count: gaps count as findings to review,
+  // as on the real Review page header.
+  const { decisions } = counts(frame);
   return (
     <div className="flex flex-col gap-1.5 border-b border-[--color-border] px-4 py-3 lg:hidden">
       <div className="flex items-center gap-3">
@@ -342,7 +346,7 @@ function PhoneStatus({ frame }: { frame: HeroFrame }) {
             </span>
           )}
           <span className="text-[14px] tabular-nums leading-5 text-[--color-text-secondary]">
-            {frame.score}% readiness · {reviewed} of {FINDING_COUNT} reviewed
+            {frame.score}% readiness · {decisions} of {FINDING_COUNT + OPEN_GAP_COUNT} reviewed
           </span>
         </>
       )}
