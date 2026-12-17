@@ -337,9 +337,15 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
     }
     return null;
   };
+  // The screen a gap is about: its own screen when analysis tied it to one,
+  // otherwise the first screen its component appears on. A gap on Checkout
+  // about a component first seen on Cart must open Checkout, as its
+  // "Checkout · component" label says.
+  const gapScreenId = (issue: { screenId: string | null; componentId: string | null }) =>
+    issue.screenId ?? (issue.componentId ? pinScreenIdByComponentId.get(issue.componentId) : undefined);
   const triageItems: TriageItem[] = [
     ...openGapsBySeverity.map((issue): TriageItem => {
-      const screenId = issue.componentId ? pinScreenIdByComponentId.get(issue.componentId) : undefined;
+      const screenId = gapScreenId(issue);
       const pin = screenId ? pinsByScreen.get(screenId)?.find((candidate) => candidate.key === `component:${issue.componentId}`) : undefined;
       const imageUrl = screenId ? imageByScreenId.get(screenId) : undefined;
       const delta = deltaById[issue.id] ?? 0;
@@ -419,6 +425,15 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
     const screenId = componentId ? pinScreenIdByComponentId.get(componentId) : undefined;
     return screenId && componentId ? { screenId, key: pinKeyFor(componentId) } : null;
   };
+  // Guided review's canvas focus for a gap: its screen, with its component's
+  // pin highlighted when that component is on it (otherwise no pin is).
+  const gapPinFor = (issue: { id: string; screenId: string | null; componentId: string | null }) => {
+    const screenId = gapScreenId(issue);
+    if (!screenId) return null;
+    const componentKey = issue.componentId ? pinKeyFor(issue.componentId) : null;
+    const isPinned = componentKey !== null && (pinsByScreen.get(screenId) ?? []).some((pin) => pin.key === componentKey);
+    return { screenId, key: isPinned && componentKey ? componentKey : `gap:${issue.id}` };
+  };
   const locate = (componentId: string) => {
     const screenId = pinScreenIdByComponentId.get(componentId);
     return gapLocation(screenId ?? null, componentId);
@@ -441,7 +456,7 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
           description: issue.description,
           recommendation: issue.recommendation,
           makesReady: issue.severity === 'Critical' && unresolvedCriticalCount === 1,
-          pin: pinFor(issue.componentId),
+          pin: gapPinFor(issue),
         }),
       ),
     ...components.flatMap((component): GuidedItem[] => [
