@@ -40,8 +40,13 @@ export function PortfolioTrendChart({ points, height = 200 }: PortfolioTrendChar
   const lastIndex = points.length - 1;
   const last = points[lastIndex] as TrendPoint;
   const hovered = hoverIndex !== null ? points[hoverIndex] : undefined;
-  // Up to four evenly spaced date labels, always including both ends.
-  const labelIndexes = [...new Set([0, Math.round(lastIndex / 3), Math.round((2 * lastIndex) / 3), lastIndex])];
+  // Up to four evenly spaced date labels, always including both ends. Runs
+  // on the same day share a label, so a date never shows twice.
+  const labelIndexes = [...new Set([0, Math.round(lastIndex / 3), Math.round((2 * lastIndex) / 3), lastIndex])].filter(
+    (index, position, all) =>
+      position === 0 ||
+      shortDate(points[index]?.runDate ?? '') !== shortDate(points[all[position - 1] as number]?.runDate ?? ''),
+  );
 
   return (
     <div className="flex gap-3">

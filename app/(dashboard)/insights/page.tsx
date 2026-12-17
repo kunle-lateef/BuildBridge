@@ -51,7 +51,7 @@ export default async function InsightsPage({ searchParams }: InsightsPageProps) 
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[28px] font-semibold leading-9 text-[--color-text-primary]">Insights</h1>
         <p className="m-0 text-[14px] leading-5 text-[--color-text-secondary]">
-          Readiness across your handoffs, by category, over the last 10 analyses.
+          Readiness across your handoffs, by category, over your most recent analyses (up to 10).
         </p>
       </div>
 
@@ -172,7 +172,7 @@ function ReadinessTab({ insights }: { insights: Awaited<ReturnType<typeof getPor
                 </span>
               </th>
               <th scope="col" className="px-3 py-3 text-right font-medium">Critical or high gaps</th>
-              <th scope="col" className="px-6 py-3 text-right font-medium">Last 10 analyses</th>
+              <th scope="col" className="px-6 py-3 text-right font-medium">Last {overallTrend.length} analyses</th>
             </tr>
           </thead>
           <tbody>
