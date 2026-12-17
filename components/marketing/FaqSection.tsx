@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { MARKETING_CONTAINER } from '@/components/marketing/container';
+import { SectionEyebrow } from '@/components/marketing/SectionEyebrow';
 import { buttonVariants } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 
@@ -42,7 +43,7 @@ export function FaqSection() {
     <section id="faq" className="scroll-mt-20">
       <div className={cn(MARKETING_CONTAINER, 'grid grid-cols-1 gap-12 py-20 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-24')}>
         <div className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-          <span className="text-[12px] font-semibold uppercase leading-4 tracking-[1.5px] text-[--color-primary]">Questions</span>
+          <SectionEyebrow>Questions</SectionEyebrow>
           <h2 className="m-0 text-[32px] font-semibold leading-10 tracking-[-1px] text-[--color-text-primary] sm:text-[36px] sm:leading-[44px]">
             Common questions
           </h2>

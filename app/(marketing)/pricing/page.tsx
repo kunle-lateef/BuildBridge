@@ -6,6 +6,7 @@ import { MARKETING_CONTAINER } from '@/components/marketing/container';
 import { MarketingFooter } from '@/components/marketing/MarketingFooter';
 import { MarketingHeader } from '@/components/marketing/MarketingHeader';
 import { PlanFinder } from '@/components/marketing/PlanFinder';
+import { SectionEyebrow } from '@/components/marketing/SectionEyebrow';
 import { buttonVariants } from '@/components/ui/Button';
 import { Check, Lock } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
@@ -79,7 +80,7 @@ export default function PricingPage() {
       <main className="flex flex-1 flex-col">
         <div className={cn(MARKETING_CONTAINER, 'grid grid-cols-1 items-center gap-12 pb-20 pt-16 lg:grid-cols-[minmax(0,560px)_minmax(0,600px)] lg:justify-between lg:gap-16 lg:pt-24')}>
           <div className="flex flex-col gap-6">
-            <span className="text-[12px] font-semibold uppercase leading-4 tracking-[1.5px] text-[--color-primary]">Pricing</span>
+            <SectionEyebrow>Pricing</SectionEyebrow>
             <h1 className="m-0 text-[40px] font-semibold leading-[48px] tracking-[-1.5px] text-[--color-text-primary] sm:text-[60px] sm:leading-[72px]">
               Limits on handoffs, never on people.
             </h1>
@@ -100,9 +101,12 @@ export default function PricingPage() {
         </div>
 
         <section aria-labelledby="compare" className={cn(MARKETING_CONTAINER, 'flex flex-col gap-8 pb-24')}>
-          <h2 id="compare" className="m-0 text-[28px] font-semibold leading-9 tracking-[-0.5px] text-[--color-text-primary]">
-            Free and Team, side by side
-          </h2>
+          <div className="flex flex-col gap-4">
+            <SectionEyebrow>Compare plans</SectionEyebrow>
+            <h2 id="compare" className="m-0 text-[28px] font-semibold leading-9 tracking-[-0.5px] text-[--color-text-primary]">
+              Free and Team, side by side
+            </h2>
+          </div>
           <div>
             <table className="w-full table-fixed border-separate border-spacing-0 text-left text-[14px] leading-5">
               <colgroup>
@@ -174,7 +178,7 @@ export default function PricingPage() {
         <section aria-labelledby="for-developers" className="bg-[--color-text-primary]">
           <div className={cn(MARKETING_CONTAINER, 'grid grid-cols-1 items-center gap-10 py-16 lg:grid-cols-2 lg:gap-16')}>
             <div className="flex flex-col gap-4">
-              <span className="text-[12px] font-semibold uppercase leading-4 tracking-[1.5px] text-white/60">For developers</span>
+              <SectionEyebrow onDark>For developers</SectionEyebrow>
               <h2 id="for-developers" className="m-0 flex flex-wrap items-baseline gap-x-3 text-white">
                 <span className="text-[56px] font-semibold leading-[64px] tracking-[-1.5px]">$0</span>
                 <span className="text-[20px] font-semibold leading-7">always. No account, no seat.</span>
@@ -202,6 +206,7 @@ export default function PricingPage() {
 
         <section aria-labelledby="pricing-questions" className={cn(MARKETING_CONTAINER, 'grid grid-cols-1 gap-10 py-24 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-24')}>
           <div className="flex flex-col gap-4">
+            <SectionEyebrow>Questions</SectionEyebrow>
             <h2 id="pricing-questions" className="m-0 text-[28px] font-semibold leading-9 tracking-[-0.5px] text-[--color-text-primary] sm:text-[36px] sm:leading-[44px]">
               Questions about plans
             </h2>

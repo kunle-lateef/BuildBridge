@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { MARKETING_CONTAINER } from '@/components/marketing/container';
+import { SectionEyebrow } from '@/components/marketing/SectionEyebrow';
 import { Lock } from '@/components/ui/icons';
 import { ReviewStatusBadge } from '@/components/ui/ReviewStatusBadge';
 import { SeverityBadge } from '@/components/ui/SeverityBadge';
@@ -46,9 +47,12 @@ export function AudienceSection() {
   return (
     <section id="who-its-for" className="scroll-mt-20">
       <div className={cn(MARKETING_CONTAINER, 'grid grid-cols-1 gap-4 pb-14 pt-20 lg:grid-cols-[minmax(0,640px)_400px] lg:items-end lg:justify-between lg:gap-16')}>
-        <h2 className="text-[32px] font-semibold leading-10 tracking-[-1px] text-[--color-text-primary] sm:text-[48px] sm:leading-[56px]">
-          What designers review, and what developers get
-        </h2>
+        <div className="flex flex-col gap-4">
+          <SectionEyebrow>Who it’s for</SectionEyebrow>
+          <h2 className="m-0 text-[32px] font-semibold leading-10 tracking-[-1px] text-[--color-text-primary] sm:text-[48px] sm:leading-[56px]">
+            What designers review, and what developers get
+          </h2>
+        </div>
         <p className="m-0 text-[16px] leading-6 text-[--color-text-body]">
           One handoff, two sides. Designers decide what’s true; developers build from what’s decided.
         </p>

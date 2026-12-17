@@ -15,5 +15,9 @@ type ResetPasswordPageProps = {
 export default async function ResetPasswordPage({ searchParams }: ResetPasswordPageProps) {
   const { token } = await searchParams;
 
-  return <AuthLayout>{token ? <ResetPasswordForm token={token} /> : <ResetLinkExpired />}</AuthLayout>;
+  return (
+    <AuthLayout panel={token ? 'reset-new' : 'reset-request'}>
+      {token ? <ResetPasswordForm token={token} /> : <ResetLinkExpired />}
+    </AuthLayout>
+  );
 }

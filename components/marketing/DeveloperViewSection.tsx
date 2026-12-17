@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { MARKETING_CONTAINER } from '@/components/marketing/container';
+import { SectionEyebrow } from '@/components/marketing/SectionEyebrow';
 import { Check, Copy, Download, Globe, Lock, User } from '@/components/ui/icons';
 import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
 import { ReviewStatusBadge } from '@/components/ui/ReviewStatusBadge';
@@ -49,7 +50,7 @@ export function DeveloperViewSection() {
       <div className={cn(MARKETING_CONTAINER, 'flex flex-col gap-14 py-20')}>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,640px)_400px] lg:items-end lg:justify-between lg:gap-16">
           <div className="flex flex-col gap-4">
-            <span className="text-[12px] font-semibold uppercase leading-4 tracking-[1.5px] text-[--color-primary]">For developers</span>
+            <SectionEyebrow>For developers</SectionEyebrow>
             <h2 className="m-0 text-[32px] font-semibold leading-10 tracking-[-1px] text-[--color-text-primary] sm:text-[48px] sm:leading-[56px]">
               What your developer opens
             </h2>

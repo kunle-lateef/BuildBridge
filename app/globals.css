@@ -79,3 +79,32 @@
     line-height: var(--font-desktop-heading-4-semi-bold-line-height);
   }
 }
+
+/*
+ * Home hero: the Review window's one-time entrance. The hero text is already
+ * visible on the first frame; only the window fades in and rises 12px,
+ * starting 300ms after load. Pure CSS, so it runs without waiting for
+ * hydration. `backwards` hides it during the 300ms delay and leaves no
+ * transform behind once it ends.
+ * Reduced motion shows it in place at once.
+ */
+@keyframes hero-window-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-window-in {
+  animation: hero-window-in 500ms ease-out 300ms backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-window-in {
+    animation: none;
+  }
+}
