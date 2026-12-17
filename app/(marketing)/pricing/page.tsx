@@ -127,13 +127,13 @@ export default function PricingPage() {
                     </PlanHead>
                   </th>
                   <th scope="col" className="p-3 align-top font-normal sm:p-5">
-                    <PlanHead name="Team" price="Talk to us" summary="For teams handing off several flows at once.">
+                    <PlanHead name="Team" price="Set up with you" summary="For teams handing off several flows at once.">
                       {TEAM_CONTACT_HREF ? (
                         <Link href={TEAM_CONTACT_HREF} className={cn(buttonVariants({ variant: 'secondary', size: 'md' }), 'h-auto min-h-10 whitespace-normal py-2 text-center')}>
                           Talk to us
                         </Link>
                       ) : (
-                        <span className="text-[12px] leading-4 text-[--color-text-secondary]">Contact details are coming soon.</span>
+                        <span className="hidden max-w-[280px] text-[12px] leading-4 text-[--color-text-secondary] sm:block">Not open for sign-up yet. Start on Free; moving to Team later keeps your handoffs and share links as they are.</span>
                       )}
                     </PlanHead>
                   </th>
