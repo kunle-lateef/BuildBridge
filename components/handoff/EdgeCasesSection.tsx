@@ -3,6 +3,7 @@ import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
 import { ReviewStatusBadge } from '@/components/ui/ReviewStatusBadge';
 import { SeverityBadge } from '@/components/ui/SeverityBadge';
 import { cn } from '@/lib/cn';
+import { READINESS_CATEGORY_LABEL } from '@/lib/readinessLabels';
 import type { IssueSeverity, IssueStatus, ProvenanceType, ReadinessCategory } from '@/lib/types';
 
 const PHONE_VISIBLE = 1;
@@ -77,7 +78,7 @@ export function EdgeCasesSection({ issues }: EdgeCasesSectionProps) {
               </p>
             )}
             <span className="text-[length:var(--font-desktop-caption-regular-size)] text-[--color-text-muted]">
-              Category: {issue.category}
+              {READINESS_CATEGORY_LABEL[issue.category]}
             </span>
           </div>
         ))}

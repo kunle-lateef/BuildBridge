@@ -200,7 +200,7 @@ export async function checkContrast(inputs: ContrastCheckInput[]): Promise<NewIs
 
       findings.push({
         title: `${input.componentName} may have insufficient color contrast`,
-        description: `${input.componentName} (${input.componentType}) on ${input.screenName} samples an approximate contrast ratio of ${ratio.toFixed(1)}:1 between its foreground and background — WCAG AA requires at least 4.5:1 for normal text. This is a bounded pixel-sampling estimate, not a verified measurement, since there is no OCR to confirm which pixels are actually text.`,
+        description: `${input.componentName} on ${input.screenName} looks like it has a contrast ratio of about ${ratio.toFixed(1)}:1. Text needs at least 4.5:1 (WCAG AA). This is an estimate from the screen image, so check it before changing anything.`,
         severity: 'Medium',
         category: 'Accessibility',
         recommendation:
