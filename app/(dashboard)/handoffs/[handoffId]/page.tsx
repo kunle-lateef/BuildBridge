@@ -531,13 +531,15 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
   const actionsMenu = <HandoffActionsMenu handoffId={handoff.id} isArchived={handoff.status === 'Archived'} isExample={handoff.isExample} />;
   // The example is never shared publicly (share-link-actions.ts refuses):
   // its button opens the developer preview instead (Figma first run).
+  // Keyed: PhoneTriage renders these beside its own buttons, and React warns
+  // about unkeyed elements handed over from a server component.
   const shareOrPreview = (variant: 'primary' | 'secondary') =>
     handoff.isExample ? (
-      <Link href={`/handoffs/${handoff.id}/preview`} className={buttonVariants({ variant })}>
+      <Link key={`share-${variant}`} href={`/handoffs/${handoff.id}/preview`} className={buttonVariants({ variant })}>
         See what the developer gets
       </Link>
     ) : (
-      <ShareHandoffButton handoffId={handoff.id} shareLinks={shareLinkItems} variant={variant} />
+      <ShareHandoffButton key={`share-${variant}`} handoffId={handoff.id} shareLinks={shareLinkItems} variant={variant} />
     );
 
   if (phase === 'draft') {

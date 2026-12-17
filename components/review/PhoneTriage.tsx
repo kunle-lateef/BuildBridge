@@ -302,6 +302,9 @@ function TriageStep({ item, position, total, onBack, onDone }: {
   onBack: () => void;
   onDone: (outcome: 'gap' | 'flag' | 'skip') => void;
 }) {
+  // While the reason sheet shows, Not a gap is already recorded: Skip would
+  // count it as skipped, so it steps aside until a reason or Skip is chosen.
+  const [isAskingReason, setIsAskingReason] = useState(false);
   return (
     <div className="flex flex-col gap-4 pb-24">
       <TopBar
@@ -312,13 +315,15 @@ function TriageStep({ item, position, total, onBack, onDone }: {
         }
         title={`${position} of ${total}`}
         right={
-          <button type="button" onClick={() => onDone('skip')} className="h-11 px-3 text-[14px] leading-5 text-[--color-text-secondary]">
-            Skip
-          </button>
+          isAskingReason ? null : (
+            <button type="button" onClick={() => onDone('skip')} className="h-11 px-3 text-[14px] leading-5 text-[--color-text-secondary]">
+              Skip
+            </button>
+          )
         }
       />
       {item.kind === 'gap' ? (
-        <GapStep gap={item} onDone={onDone} />
+        <GapStep gap={item} onDone={onDone} onAskingReason={setIsAskingReason} />
       ) : (
         <FlagStep flag={item} onDone={onDone} />
       )}
@@ -326,7 +331,11 @@ function TriageStep({ item, position, total, onBack, onDone }: {
   );
 }
 
-function GapStep({ gap, onDone }: { gap: TriageGap; onDone: (outcome: 'gap') => void }) {
+function GapStep({ gap, onDone, onAskingReason }: {
+  gap: TriageGap;
+  onDone: (outcome: 'gap') => void;
+  onAskingReason: (isAsking: boolean) => void;
+}) {
   const { toast } = useToast();
   const [answer, setAnswer] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -351,6 +360,7 @@ function GapStep({ gap, onDone }: { gap: TriageGap; onDone: (outcome: 'gap') => 
     }
     if (action === 'Reject' && result.data.decisionId) {
       setRejectedDecisionId(result.data.decisionId);
+      onAskingReason(true);
       return;
     }
     toast(action === 'Override' ? 'Answer saved' : 'Marked as not a gap');
@@ -400,7 +410,10 @@ function GapStep({ gap, onDone }: { gap: TriageGap; onDone: (outcome: 'gap') => 
           variant="sheet"
           findingType="HandoffIssue"
           decisionId={rejectedDecisionId}
-          onDone={() => onDone('gap')}
+          onDone={() => {
+            onAskingReason(false);
+            onDone('gap');
+          }}
         />
         </>
       ) : (
