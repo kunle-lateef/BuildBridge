@@ -1,18 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { markAllNotificationsRead, markNotificationRead } from '@/app/(dashboard)/notifications/actions';
 import { NotificationList, type NotificationItem } from '@/components/dashboard/NotificationList';
 import { Button } from '@/components/ui/Button';
 import { Bell } from '@/components/ui/icons';
+import { cn } from '@/lib/cn';
 
 type NotificationBellProps = {
   notifications: NotificationItem[];
-  /** Which edge the panel lines up with: left in the desktop sidebar, right in the phone top bar. */
-  align?: 'left' | 'right';
 };
 
 /**
@@ -21,8 +20,10 @@ type NotificationBellProps = {
  * — no polling/websocket infra, so the bell reflects state as of the last
  * navigation, matching the rest of this app's read model.
  */
-export function NotificationBell({ notifications, align = 'right' }: NotificationBellProps) {
+export function NotificationBell({ notifications }: NotificationBellProps) {
   const router = useRouter();
+  // On the Notifications page the bell is where you are, so it shows pressed.
+  const isOnPage = usePathname() === '/notifications';
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const unreadCount = notifications.filter((notification) => !notification.readAt).length;
@@ -58,7 +59,10 @@ export function NotificationBell({ notifications, align = 'right' }: Notificatio
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
-        className="relative flex h-11 w-11 items-center justify-center rounded-[--radius-md] text-[--color-text-primary] hover:bg-[--color-surface] lg:h-8 lg:w-8"
+        className={cn(
+          'relative flex h-11 w-11 items-center justify-center rounded-[--radius-md] text-[--color-text-primary] hover:bg-[--color-surface] lg:h-8 lg:w-8',
+          (isOpen || isOnPage) && 'bg-[--color-surface]',
+        )}
       >
         <Bell aria-hidden="true" size={18} />
         {unreadCount > 0 && (
@@ -86,7 +90,7 @@ export function NotificationBell({ notifications, align = 'right' }: Notificatio
 
       {isOpen && (
         <div
-          className={`absolute ${align === 'left' ? 'left-0' : 'right-0'} z-50 mt-2 w-80 rounded-[--radius-lg] border border-[--color-border] bg-white shadow-lg max-lg:fixed max-lg:inset-x-4 max-lg:top-[77px] max-lg:mt-0 max-lg:w-auto`}
+          className={`absolute right-0 z-50 mt-2 w-80 rounded-[--radius-lg] border border-[--color-border] bg-white shadow-lg max-lg:fixed max-lg:inset-x-4 max-lg:top-[77px] max-lg:mt-0 max-lg:w-auto`}
         >
           <div className="flex items-center justify-between border-b border-[--color-border] px-4 py-2">
             <span className="text-[--color-text-body]">Notifications</span>

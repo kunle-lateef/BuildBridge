@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { TopBarCrumb } from '@/components/dashboard/TopBarCrumb';
 import { ReadinessBreakdown, type BreakdownData } from '@/components/review/ReadinessBreakdown';
 import { HandoffStatusBadge } from '@/components/ui/HandoffStatusBadge';
 import { ArrowLeft } from '@/components/ui/icons';
@@ -91,6 +92,16 @@ export function ReviewHeader({
     </span>
   );
 
+  const breadcrumb = (
+    <nav aria-label="Breadcrumb" className="truncate text-[12px] leading-4 text-[--color-text-secondary]">
+      <Link href="/handoffs" className="text-[--color-primary] hover:underline">
+        Handoffs
+      </Link>
+      <span aria-hidden="true"> / </span>
+      <span>{name}</span>
+    </nav>
+  );
+
   return (
     <header className="flex flex-col gap-2">
       {hasPhoneLayout && (
@@ -155,13 +166,9 @@ export function ReviewHeader({
         </>
       )}
 
-      <nav aria-label="Breadcrumb" className={cn('hidden text-[12px] leading-4 text-[--color-text-secondary] sm:block', hasPhoneLayout && 'sm:hidden lg:block')}>
-        <Link href="/handoffs" className="text-[--color-primary] hover:underline">
-          Handoffs
-        </Link>
-        <span aria-hidden="true"> / </span>
-        <span>{name}</span>
-      </nav>
+      {/* Tablets show the breadcrumb on the page; from lg it sits in the app top bar. */}
+      {!hasPhoneLayout && <div className="hidden sm:block lg:hidden">{breadcrumb}</div>}
+      <TopBarCrumb>{breadcrumb}</TopBarCrumb>
 
       {/* Title and actions share the first row; everything else spans below,
           so on phones the ⋯ sits beside the title (Figma "Draft — Ready to analyze · Mobile 390"). */}
