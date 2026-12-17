@@ -51,10 +51,13 @@
   /*
    * A page with its own phone top bar (the Review page's handoff bar, Figma
    * "Review — Readiness breakdown · Mobile 390") replaces the app's one.
-   * CSS rather than state, so neither bar flashes on load.
+   * CSS rather than state, so neither bar flashes on load. Phones and
+   * tablets only: from lg the app bar is the desktop top bar, which stays.
    */
-  body:has([data-phone-topbar]) [data-app-topbar] {
-    display: none;
+  @media (max-width: 1023.98px) {
+    body:has([data-phone-topbar]) [data-app-topbar] {
+      display: none;
+    }
   }
 
   h1 {

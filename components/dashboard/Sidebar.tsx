@@ -29,16 +29,15 @@ type SidebarProps = {
   usage: SidebarUsage;
   /** The search trigger (opens the ⌘K palette). */
   search: ReactNode;
-  /** The notification bell, beside the logo. */
-  bell: ReactNode;
 };
 
 /**
- * The app sidebar, as in Figma `03 — Dashboard`: logo and bell, search,
+ * The app sidebar, as in Figma `03 — Dashboard`: logo, search,
  * Handoffs · Insights · Settings, the plan usage card and the account row.
+ * Notifications live in the top bar (app/(dashboard)/layout.tsx), not here.
  * Below `lg` it becomes an off-canvas drawer.
  */
-export function Sidebar({ userName, userEmail, signOutAction, handoffCount, usage, search, bell }: SidebarProps) {
+export function Sidebar({ userName, userEmail, signOutAction, handoffCount, usage, search }: SidebarProps) {
   const initial = (userName || userEmail).charAt(0).toUpperCase();
   const { isOpen, close } = useMobileSidebar();
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
@@ -90,7 +89,6 @@ export function Sidebar({ userName, userEmail, signOutAction, handoffCount, usag
               className="hidden lg:max-[1439px]:block"
             />
           </Link>
-          <div className="hidden lg:block">{bell}</div>
           <button
             type="button"
             onClick={close}
