@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { bulkRecordDecision, recordDesignerDecision } from '@/app/(dashboard)/handoffs/[handoffId]/actions';
+import { RejectReasonPrompt } from '@/components/review/RejectReasonPrompt';
 import { Button, buttonVariants } from '@/components/ui/Button';
 import { AlertCircle } from '@/components/ui/icons';
 import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
@@ -62,6 +63,11 @@ type GuidedReviewProps = {
  * at a time, gaps first, then Inferred, Suggested, and Detected values in
  * one ticked pass. Every choice is a normal DesignerDecision; skipping
  * records nothing, so a skipped finding simply stays not decided.
+ *
+ * After Reject or Not a gap the finding stays on screen with the optional
+ * "What was wrong?" step (Figma "Guided review — Proposal · Reject asks
+ * why"); a reason or Skip moves on. While it shows, Esc skips the reason
+ * rather than leaving guided review.
  */
 export function GuidedReview({ handoffId, items, isBlocked, onFocus, onExit, shareButton, isExample = false }: GuidedReviewProps) {
   const router = useRouter();
@@ -78,6 +84,10 @@ export function GuidedReview({ handoffId, items, isBlocked, onFocus, onExit, sha
   const [tally, setTally] = useState<Tally>({ confirmed: 0, modified: 0, rejected: 0, answered: 0 });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The finding just rejected, held on screen until its reason is answered.
+  const [asking, setAsking] = useState<{ item: GuidedItem; decisionId: string } | null>(null);
+  const isAsking = useRef(false);
+  isAsking.current = asking !== null;
 
   const pending = items.filter((item) => !skipped.includes(item.key));
   const single = pending.filter((item) => item.group !== 'Detected' || oneByOne.has(item.key));
@@ -99,7 +109,10 @@ export function GuidedReview({ handoffId, items, isBlocked, onFocus, onExit, sha
   const upNext = step === 'single' ? (ordered[1] ?? batch[0] ?? null) : step === 'detectedSingle' ? (ordered[1] ?? null) : null;
 
   const doneCount = total - pending.length;
-  const position = Math.min(total, doneCount + 1);
+  // A rejected finding held for its reason has already left `items`; keep
+  // the counts where they were until it moves on.
+  const held = asking && !items.some((item) => item.key === asking.item.key) ? 1 : 0;
+  const position = Math.min(total, doneCount + 1 - held);
 
   useEffect(() => {
     onFocus(active?.pin ?? (step === 'batch' ? (batch[0]?.pin ?? null) : null));
@@ -117,6 +130,12 @@ export function GuidedReview({ handoffId, items, isBlocked, onFocus, onExit, sha
         setError(result.error.message);
         return false;
       }
+      if (action === 'Reject' && result.data.decisionId) {
+        setTally((prev) => ({ ...prev, rejected: prev.rejected + 1 }));
+        // Refresh once the reason is answered, so the finding stays put.
+        setAsking({ item, decisionId: result.data.decisionId });
+        return true;
+      }
       setTally((prev) => ({
         confirmed: prev.confirmed + (action === 'Confirm' && item.group !== 'Gaps' ? 1 : 0),
         modified: prev.modified + (action === 'Modify' ? 1 : 0),
@@ -128,6 +147,11 @@ export function GuidedReview({ handoffId, items, isBlocked, onFocus, onExit, sha
     },
     [router],
   );
+
+  const finishReason = useCallback(() => {
+    setAsking(null);
+    router.refresh();
+  }, [router]);
 
   const skip = useCallback((item: GuidedItem) => setSkipped((prev) => [...prev, item.key]), []);
   const back = useCallback(() => setSkipped((prev) => prev.slice(0, -1)), []);
@@ -152,9 +176,20 @@ export function GuidedReview({ handoffId, items, isBlocked, onFocus, onExit, sha
     router.refresh();
   }
 
+  const shown = asking?.item ?? active;
+  const reasonPrompt = asking ? (
+    <RejectReasonPrompt
+      key={asking.decisionId}
+      findingType={asking.item.findingType}
+      decisionId={asking.decisionId}
+      onDone={finishReason}
+    />
+  ) : null;
+
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') onExit();
+      // With the reason step open, Esc skips the reason (RejectReasonPrompt).
+      if (event.key === 'Escape' && !isAsking.current) onExit();
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -202,35 +237,37 @@ export function GuidedReview({ handoffId, items, isBlocked, onFocus, onExit, sha
           </p>
         )}
 
-        {active && active.group === 'Gaps' && (
-          <GapStep key={active.key} item={active} index={initialGroupCounts.Gaps - pending.filter((item) => item.group === 'Gaps').length + 1} total={initialGroupCounts.Gaps} disabled={isSubmitting}
-            onAnswer={(answer) => void decide(active, 'Override', answer)}
-            onNotAGap={() => void decide(active, 'Reject')}
-            onSkip={() => skip(active)}
+        {shown && shown.group === 'Gaps' && (
+          <GapStep key={shown.key} item={shown} index={initialGroupCounts.Gaps - pending.filter((item) => item.group === 'Gaps').length + 1 - held} total={initialGroupCounts.Gaps} disabled={isSubmitting}
+            reasonPrompt={reasonPrompt}
+            onAnswer={(answer) => void decide(shown, 'Override', answer)}
+            onNotAGap={() => void decide(shown, 'Reject')}
+            onSkip={() => skip(shown)}
           />
         )}
 
-        {active && active.group !== 'Gaps' && (
-          <ValueStep key={active.key} item={active}
-            index={initialGroupCounts[active.group] - pending.filter((item) => item.group === active.group).length + 1}
-            total={initialGroupCounts[active.group]}
+        {shown && shown.group !== 'Gaps' && (
+          <ValueStep key={shown.key} item={shown}
+            index={initialGroupCounts[shown.group] - pending.filter((item) => item.group === shown.group).length + 1 - held}
+            total={initialGroupCounts[shown.group]}
+            reasonPrompt={reasonPrompt}
             disabled={isSubmitting}
-            onConfirm={() => void decide(active, 'Confirm')}
-            onModify={(value) => void decide(active, 'Modify', value)}
-            onReject={() => void decide(active, 'Reject')}
-            onSkip={() => skip(active)}
+            onConfirm={() => void decide(shown, 'Confirm')}
+            onModify={(value) => void decide(shown, 'Modify', value)}
+            onReject={() => void decide(shown, 'Reject')}
+            onSkip={() => skip(shown)}
             onBack={skipped.length > 0 ? back : undefined}
           />
         )}
 
-        {step === 'batch' && (
+        {!asking && step === 'batch' && (
           <DetectedBatch key={batch.map((item) => item.key).join(',')} items={batch} disabled={isSubmitting}
             onConfirm={(ticked, unticked) => void confirmBatch(ticked, unticked)}
             onOneByOne={() => setOneByOne((prev) => new Set([...prev, ...batch.map((item) => item.key)]))}
           />
         )}
 
-        {step === 'done' && (
+        {!asking && step === 'done' && (
           <FinishStep
             tally={tally}
             skipped={items.filter((item) => skipped.includes(item.key))}
@@ -242,10 +279,15 @@ export function GuidedReview({ handoffId, items, isBlocked, onFocus, onExit, sha
         )}
       </div>
 
-      {step !== 'done' && (
+      {(asking || step !== 'done') && (
         <div className="flex flex-col gap-2 border-t border-[--color-border] px-5 py-3 text-[12px] leading-4 text-[--color-text-secondary]">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {step === 'batch' ? (
+            {asking ? (
+              <>
+                <Hint k="1 2 3">reason</Hint>
+                <Hint k="Esc">skip reason</Hint>
+              </>
+            ) : step === 'batch' ? (
               <>
                 <Hint k="⌘↵">confirm ticked</Hint>
                 <Hint k="↑↓">move</Hint>
@@ -305,8 +347,10 @@ function isTyping(event: KeyboardEvent) {
   return target?.tagName === 'TEXTAREA' || target?.tagName === 'INPUT';
 }
 
-function GapStep({ item, index, total, disabled, onAnswer, onNotAGap, onSkip }: {
+function GapStep({ item, index, total, disabled, reasonPrompt, onAnswer, onNotAGap, onSkip }: {
   item: GuidedItem; index: number; total: number; disabled: boolean;
+  /** Shown in place of the answer and buttons once Not a gap is recorded. */
+  reasonPrompt: ReactNode;
   onAnswer: (answer: string) => void; onNotAGap: () => void; onSkip: () => void;
 }) {
   const [answer, setAnswer] = useState('');
@@ -314,6 +358,7 @@ function GapStep({ item, index, total, disabled, onAnswer, onNotAGap, onSkip }: 
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
+      if (reasonPrompt) return;
       if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && canSave) onAnswer(answer.trim());
       if (isTyping(event)) return;
       if (event.key === 's' || event.key === 'S') onSkip();
@@ -321,7 +366,7 @@ function GapStep({ item, index, total, disabled, onAnswer, onNotAGap, onSkip }: 
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [answer, canSave, onAnswer, onNotAGap, onSkip]);
+  }, [answer, canSave, onAnswer, onNotAGap, onSkip, reasonPrompt]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -335,6 +380,8 @@ function GapStep({ item, index, total, disabled, onAnswer, onNotAGap, onSkip }: 
       {item.description && <p className="m-0 text-[14px] leading-5 text-[--color-text-secondary]">{item.description}</p>}
       {item.recommendation && <p className="m-0 text-[14px] leading-5 text-[--color-text-secondary]">Suggested fix: {item.recommendation}</p>}
       {item.makesReady && <span className="text-[12px] font-medium leading-4 text-[--color-text-body]">→ Answering this makes the handoff ready</span>}
+      {reasonPrompt ?? (
+      <>
       <label htmlFor={`guided-answer-${item.id}`} className="pt-1 text-[14px] font-medium leading-5 text-[--color-text-body]">Your answer</label>
       <textarea
         id={`guided-answer-${item.id}`}
@@ -350,12 +397,16 @@ function GapStep({ item, index, total, disabled, onAnswer, onNotAGap, onSkip }: 
         <Button type="button" variant="secondary" disabled={disabled} onClick={onNotAGap}>Not a gap</Button>
         <button type="button" disabled={disabled} onClick={onSkip} className="px-2 text-[14px] leading-5 text-[--color-text-secondary] hover:text-[--color-text-primary]">Skip for now</button>
       </div>
+      </>
+      )}
     </div>
   );
 }
 
-function ValueStep({ item, index, total, disabled, onConfirm, onModify, onReject, onSkip, onBack }: {
+function ValueStep({ item, index, total, disabled, reasonPrompt, onConfirm, onModify, onReject, onSkip, onBack }: {
   item: GuidedItem; index: number; total: number; disabled: boolean;
+  /** Shown in place of the buttons once Reject is recorded. */
+  reasonPrompt: ReactNode;
   onConfirm: () => void; onModify: (value: string) => void; onReject: () => void; onSkip: () => void; onBack?: () => void;
 }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -367,7 +418,7 @@ function ValueStep({ item, index, total, disabled, onConfirm, onModify, onReject
         if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && value.trim()) onModify(value.trim());
         return;
       }
-      if (isTyping(event) || disabled) return;
+      if (isTyping(event) || disabled || reasonPrompt) return;
       const key = event.key.toLowerCase();
       if (key === 'c') onConfirm();
       if (key === 'm') { event.preventDefault(); setIsEditing(true); }
@@ -377,7 +428,7 @@ function ValueStep({ item, index, total, disabled, onConfirm, onModify, onReject
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [disabled, isEditing, onBack, onConfirm, onModify, onReject, onSkip, value]);
+  }, [disabled, isEditing, onBack, onConfirm, onModify, onReject, onSkip, reasonPrompt, value]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -412,12 +463,12 @@ function ValueStep({ item, index, total, disabled, onConfirm, onModify, onReject
             <span className="break-words font-mono text-[22px] leading-8 text-[--color-text-primary]">{item.value || '—'}</span>
           </div>
           <p className="m-0 text-[14px] leading-5 text-[--color-text-body]">{WHY[item.provenance]}</p>
-          <div className="flex flex-wrap items-center gap-2">
+          {reasonPrompt ?? <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="secondary" size="lg" disabled={disabled} onClick={onConfirm} className="ring-2 ring-[--color-primary] ring-offset-2">Confirm</Button>
             <Button type="button" variant="secondary" size="lg" disabled={disabled} onClick={() => setIsEditing(true)}>Modify</Button>
             <Button type="button" variant="secondary" size="lg" disabled={disabled} onClick={onReject}>Reject</Button>
             <button type="button" disabled={disabled} onClick={onSkip} className="px-2 text-[14px] leading-5 text-[--color-text-secondary] hover:text-[--color-text-primary]">Skip</button>
-          </div>
+          </div>}
         </>
       )}
     </div>
