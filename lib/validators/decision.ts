@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { REJECT_REASONS } from '@/lib/rejectReasons';
+
 export const recordDesignerDecisionSchema = z.object({
   findingType: z.enum(['Component', 'Specification', 'ComponentState', 'ResponsiveRule', 'HandoffIssue']),
   findingReference: z.string().min(1),
@@ -18,4 +20,12 @@ export const bulkRecordDecisionSchema = z.object({
   provenance: z.enum(['Detected', 'Inferred', 'Suggested']),
   action: z.enum(['Confirm', 'Reject']),
   findingReferences: z.array(z.string().min(1)).min(1).max(100),
+});
+
+// The optional reason given after a Reject. Which list it may come from
+// (values or gaps) is checked server-side against the decision's own
+// findingType, never trusted from the client.
+export const recordRejectReasonSchema = z.object({
+  decisionId: z.string().min(1),
+  reason: z.enum(REJECT_REASONS),
 });

@@ -137,6 +137,18 @@ enum DesignerDecisionAction {
   Override
 }
 
+// Why a designer rejected a finding (an optional one-tap answer after Reject
+// or Not a gap). The first three are for values, the last three for gaps.
+// Metadata only: it never changes what the Reject does or the readiness score.
+enum RejectReason {
+  WrongValue
+  NotInDesign
+  NotNeeded
+  AlreadyCovered
+  NotNeededHere
+  AIMisread
+}
+
 enum FindingType {
   Component
   Specification
@@ -640,6 +652,9 @@ model DesignerDecision {
   previousValue String? @map("previous_value")
   newValue      String? @map("new_value")
   note          String?
+
+  // Only on a Reject, set at most once by the designer who made it.
+  rejectReason RejectReason? @map("reject_reason")
 
   createdBy String   @map("created_by")
   createdAt DateTime @default(now()) @map("created_at")

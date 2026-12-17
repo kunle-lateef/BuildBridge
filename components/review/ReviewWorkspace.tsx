@@ -1,11 +1,20 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 
 import { FindingsVisibilityContext } from '@/components/review/FindingsVisibility';
 import { GuidedReview, type GuidedItem } from '@/components/review/GuidedReview';
 import { ReviewCanvas } from '@/components/review/ReviewCanvas';
+import { ReviewNavigator } from '@/components/review/ReviewNavigator';
+import { ReviewQueueProvider } from '@/components/review/ReviewQueue';
 import { cn } from '@/lib/cn';
 
 type ReviewWorkspaceProps = {
@@ -13,7 +22,7 @@ type ReviewWorkspaceProps = {
   screens: ComponentProps<typeof ReviewCanvas>['screens'];
   /** The normal Findings panel. */
   panel: ReactNode;
-  /** True when the URL asks for guided review (?guided=1, from "Review next"). */
+  /** True when the URL asks for guided review (?guided=1, from the navigator's "One at a time"). */
   isGuided: boolean;
   guidedItems: GuidedItem[];
   isBlocked: boolean;
@@ -34,6 +43,10 @@ const HIDDEN_KEY = 'bb-findings-hidden';
  * From `xl` up the panel can be hidden (Figma "Review — 1280 laptop,
  * findings hidden"): it shrinks to a 48px rail with « and the count to
  * review, and the canvas takes the width. The choice is remembered.
+ *
+ * Outside guided review, the navigator floats at the foot of the canvas
+ * (lg up, while the panel is shown): it tracks the panel's current list and
+ * stays in view as the page scrolls.
  */
 export function ReviewWorkspace({
   handoffId,
@@ -80,49 +93,62 @@ export function ReviewWorkspace({
   const isCollapsed = isHidden && !isGuided;
 
   return (
-    <div
-      className={cn(
-        'grid grid-cols-1 gap-4',
-        isCollapsed
-          ? 'xl:grid-cols-[minmax(0,1fr)_48px]'
-          : 'xl:grid-cols-[minmax(0,1fr)_404px] min-[1440px]:grid-cols-[minmax(0,1fr)_420px]',
-      )}
-    >
-      <ReviewCanvas key="canvas" screens={screens} focus={isGuided ? focus : undefined} />
-      {isGuided ? (
-        <GuidedReview
-          key="guided"
-          handoffId={handoffId}
-          items={guidedItems}
-          isBlocked={isBlocked}
-          onFocus={setFocus}
-          onExit={exit}
-          shareButton={shareButton}
-          isExample={isExample}
-        />
-      ) : (
-        <FindingsVisibilityContext.Provider key="panel" value={visibility}>
-          {/* Below xl the panel stacks under the canvas, so it is never hidden there. */}
-          <div className={isCollapsed ? 'contents xl:hidden' : 'contents'}>{panel}</div>
-          {isCollapsed && (
-            <div className="hidden flex-col items-center gap-3 rounded-[12px] border border-[--color-border] bg-white pt-3 xl:flex">
-              <button
-                type="button"
-                onClick={() => setHidden(false)}
-                aria-label="Show findings panel"
-                title="Show findings"
-                className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-[--color-border] text-[14px] font-medium text-[--color-text-primary] hover:bg-[--color-surface]"
-              >
-                «
-              </button>
-              <span className="flex w-10 flex-col items-center gap-0.5 text-center">
-                <span className="text-[14px] font-semibold text-[--color-text-primary]">{toReviewCount}</span>
-                <span className="text-[11px] leading-[13px] text-[--color-text-secondary]">to review</span>
-              </span>
+    <ReviewQueueProvider>
+      <div
+        className={cn(
+          'grid grid-cols-1 gap-4',
+          isCollapsed
+            ? 'xl:grid-cols-[minmax(0,1fr)_48px]'
+            : 'xl:grid-cols-[minmax(0,1fr)_404px] min-[1440px]:grid-cols-[minmax(0,1fr)_420px]',
+        )}
+      >
+        <div key="canvas" className="flex min-w-0 flex-col">
+          <ReviewCanvas screens={screens} focus={isGuided ? focus : undefined} />
+          {!isGuided && !isCollapsed && (
+            <div className="pointer-events-none sticky bottom-4 z-10 -mt-[60px] mb-4 hidden justify-center lg:flex">
+              <ReviewNavigator handoffId={handoffId} className="pointer-events-auto" />
             </div>
           )}
-        </FindingsVisibilityContext.Provider>
-      )}
-    </div>
+        </div>
+        {isGuided ? (
+          <GuidedReview
+            key="guided"
+            handoffId={handoffId}
+            items={guidedItems}
+            isBlocked={isBlocked}
+            onFocus={setFocus}
+            onExit={exit}
+            shareButton={shareButton}
+            isExample={isExample}
+          />
+        ) : (
+          <FindingsVisibilityContext.Provider key="panel" value={visibility}>
+            {/* Below xl the panel stacks under the canvas, so it is never hidden there. */}
+            <div className={isCollapsed ? 'contents xl:hidden' : 'contents'}>{panel}</div>
+            {isCollapsed && (
+              <div className="hidden flex-col items-center gap-3 rounded-[12px] border border-[--color-border] bg-white pt-3 xl:flex">
+                <button
+                  type="button"
+                  onClick={() => setHidden(false)}
+                  aria-label="Show findings panel"
+                  title="Show findings"
+                  className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-[--color-border] text-[14px] font-medium text-[--color-text-primary] hover:bg-[--color-surface]"
+                >
+                  «
+                </button>
+                <span className="flex w-10 flex-col items-center gap-0.5 text-center">
+                  <span className="text-[14px] font-semibold text-[--color-text-primary]">
+                    {toReviewCount}
+                  </span>
+                  <span className="text-[11px] leading-[13px] text-[--color-text-secondary]">
+                    to review
+                  </span>
+                </span>
+              </div>
+            )}
+          </FindingsVisibilityContext.Provider>
+        )}
+      </div>
+    </ReviewQueueProvider>
   );
 }

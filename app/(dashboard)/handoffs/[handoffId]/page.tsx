@@ -701,14 +701,9 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
             <>
               <AskBuildBridgeFab handoffId={handoff.id} handoffName={handoff.name} variant="text" />
               {components.length > 0 && shareOrPreview(isReady ? 'primary' : 'secondary')}
-              {toReviewCount > 0 && !isGuided && (
-                <Link
-                  href={`/handoffs/${handoff.id}?guided=1`}
-                  className={buttonVariants({ variant: isReady ? 'secondary' : 'primary' })}
-                >
-                  Review next · {toReviewCount} left
-                </Link>
-              )}
+              {/* Desktop has no "Review next" here: the navigator over the
+                  canvas shows the position and opens guided review ("One at
+                  a time"). Phones keep the button below. */}
               <HandoffActionsMenu handoffId={handoff.id} isArchived={handoff.status === 'Archived'} isExample={handoff.isExample} />
             </>
           }

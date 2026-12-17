@@ -8,8 +8,13 @@ import { db } from '@/lib/db';
 import { applyDecisionToFinding, fetchFindingsForBulk, resolveFinding } from '@/lib/decisions';
 import { logger } from '@/lib/logger';
 import { recomputeHandoffReadiness } from '@/lib/readiness';
+import { isReasonFor } from '@/lib/rejectReasons';
 import type { ActionResult } from '@/lib/types';
-import { bulkRecordDecisionSchema, recordDesignerDecisionSchema } from '@/lib/validators/decision';
+import {
+  bulkRecordDecisionSchema,
+  recordDesignerDecisionSchema,
+  recordRejectReasonSchema,
+} from '@/lib/validators/decision';
 
 /**
  * Records a designer decision (Confirm/Modify/Reject/Override) against a
@@ -197,4 +202,67 @@ export async function bulkRecordDecision(input: {
     ok: true,
     data: { decidedCount: toDecide.length, skippedCount: rows.length - toDecide.length },
   };
+}
+
+/**
+ * Adds the optional reason to a Reject the designer just made (Review →
+ * "What was wrong?"). The decision is already recorded and applied; this only
+ * fills in its rejectReason, so it never changes what the decision does, the
+ * finding's status or the readiness score, and needs no recompute.
+ *
+ * Only the designer who made the Reject can add it, only once, and only from
+ * the list for that kind of finding (values or gaps).
+ */
+export async function recordRejectReason(input: {
+  decisionId: string;
+  reason: string;
+}): Promise<ActionResult<{ decisionId: string }>> {
+  const session = await auth();
+
+  if (!session?.user) {
+    return unauthenticatedError();
+  }
+
+  const parsed = recordRejectReasonSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: { code: 'invalid_input', message: parsed.error.issues[0]?.message ?? 'Invalid input.' },
+    };
+  }
+
+  const { decisionId, reason } = parsed.data;
+
+  const decision = await db.designerDecision.findUnique({
+    where: { id: decisionId },
+    include: { handoff: { select: { ownerId: true } } },
+  });
+
+  if (!decision || decision.handoff.ownerId !== session.user.id || decision.createdBy !== session.user.id) {
+    return notFoundError('Decision not found.');
+  }
+
+  if (decision.action !== 'Reject' || !isReasonFor(decision.findingType, reason)) {
+    return { ok: false, error: { code: 'invalid_input', message: 'That reason doesn’t apply to this decision.' } };
+  }
+
+  // Set once: updateMany with rejectReason: null in the filter, so a second
+  // answer (another tab, a double press) changes nothing.
+  const updated = await db.designerDecision.updateMany({
+    where: { id: decisionId, rejectReason: null },
+    data: { rejectReason: reason },
+  });
+
+  if (updated.count === 0) {
+    return { ok: false, error: { code: 'conflict', message: 'A reason was already saved for this decision.' } };
+  }
+
+  logger.info('handoff.decision.reject_reason_recorded', {
+    handoffId: decision.handoffId,
+    findingType: decision.findingType,
+    reason,
+  });
+
+  return { ok: true, data: { decisionId } };
 }
