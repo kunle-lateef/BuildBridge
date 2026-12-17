@@ -129,14 +129,14 @@ export function GapCard({ gap, impact, isLast }: GapCardProps) {
           data-review-nav="gap"
           onClick={() => setIsOpen(true)}
           aria-expanded={false}
-          className="flex w-full items-center gap-2 p-3 text-left hover:bg-[--color-background]"
+          className="flex w-full items-start gap-2 p-3 text-left hover:bg-[--color-background]"
         >
           <SeverityBadge severity={gap.severity} />
-          <span className="min-w-0 flex-1 truncate text-[14px] font-medium leading-5 text-[--color-text-primary]">
+          <span className="line-clamp-2 min-w-0 flex-1 text-[14px] font-medium leading-5 text-[--color-text-primary]">
             {gap.title}
           </span>
           {impact && (
-            <span className="flex shrink-0 items-center gap-0.5 text-[12px] font-medium leading-4 tracking-[0.2px] text-[--color-success]">
+            <span className="flex h-5 shrink-0 items-center gap-0.5 text-[12px] font-medium leading-4 tracking-[0.2px] text-[--color-success]">
               <ArrowRight aria-hidden="true" size={12} />
               {impact}
             </span>
@@ -145,7 +145,7 @@ export function GapCard({ gap, impact, isLast }: GapCardProps) {
           <ArrowRight
             aria-hidden="true"
             size={16}
-            className="shrink-0 text-[--color-text-secondary]"
+            className="mt-0.5 shrink-0 text-[--color-text-secondary]"
           />
         </button>
       </div>

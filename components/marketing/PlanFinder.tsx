@@ -55,14 +55,22 @@ export function PlanFinder({ freeHandoffs, freeAnalyses, teamContactHref }: Plan
         ) : (
           <>
             <span className="flex flex-col gap-1">
-              <span className="text-[16px] font-semibold leading-6 text-[--color-text-primary]">Team is the fit</span>
+              <span className="text-[16px] font-semibold leading-6 text-[--color-text-primary]">
+                {teamContactHref ? 'Team is the fit' : 'You’re past Free’s limits'}
+              </span>
               <span className="text-[14px] leading-5 text-[--color-text-secondary]">
-                {teamContactHref ? 'More handoffs at once, and analyses set with you.' : 'Contact details are coming soon.'}
+                {teamContactHref
+                  ? 'More handoffs at once, and analyses set with you.'
+                  : 'Team isn’t open for sign-up yet. Start on Free; your handoffs move across as they are.'}
               </span>
             </span>
-            {teamContactHref && (
+            {teamContactHref ? (
               <Link href={teamContactHref} className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'shrink-0')}>
                 Talk to us
+              </Link>
+            ) : (
+              <Link href="/sign-up" className={cn(buttonVariants({ variant: 'primary', size: 'lg' }), 'shrink-0')}>
+                Start a handoff
               </Link>
             )}
           </>
@@ -70,7 +78,7 @@ export function PlanFinder({ freeHandoffs, freeAnalyses, teamContactHref }: Plan
       </div>
 
       <p className="m-0 text-[12px] leading-[18px] tracking-[0.2px] text-[--color-text-secondary]">
-        Above {freeHandoffs} at once or {freeAnalyses} a month, Team is the fit. Nothing is sent anywhere; this just reads your answers.
+        Above {freeHandoffs} at once or {freeAnalyses} a month, {teamContactHref ? 'Team is the fit' : 'you’re past Free’s limits'}. Nothing is sent anywhere; this just reads your answers.
       </p>
     </section>
   );
