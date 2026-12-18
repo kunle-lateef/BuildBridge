@@ -28,15 +28,15 @@ const DEVELOPER_POINTS: Point[] = [
   {
     title: 'Everything on one page',
     description:
-      'Specs, states and edge cases in one read-only view, not spread across chat threads.',
+      'Specs, states and edge cases together, not spread across chat threads.',
   },
   {
     title: 'Ready means ready',
     description: 'A handoff only shows as ready once every critical gap is answered.',
   },
   {
-    title: 'No account needed',
-    description: 'Open the link in a browser. Flag anything that looks wrong.',
+    title: 'Questions come back answered',
+    description: 'Flag a value that looks wrong; the designer replies on the same link.',
   },
 ];
 
@@ -140,7 +140,7 @@ export function AudienceSection() {
               One link, once it’s ready.
             </h3>
             <p className="m-0 text-[16px] leading-6 text-white/[0.86]">
-              When every critical gap is answered, you share one read-only link. Your developer sees
+              When every critical gap is answered, you share one link. Your developer sees
               only what you decided.
             </p>
           </div>

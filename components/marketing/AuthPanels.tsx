@@ -17,7 +17,7 @@ const SIGN_UP_STEPS: Step[] = [
     title: 'Upload your finished screens',
     body: 'BuildBridge lists what it finds and says how it knows each value: Detected, Inferred or Suggested.',
   },
-  { title: 'Answer the gaps, share one link', body: 'Once no critical gap is open, your developer gets a read-only link.' },
+  { title: 'Answer the gaps, share one link', body: 'Once no critical gap is open, your developer gets one link to it.' },
 ];
 
 // Facts the reset flow already states: the email's subject line, the

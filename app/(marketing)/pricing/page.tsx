@@ -34,7 +34,6 @@ const INCLUDED = [
   'Guided review, gap answers, readiness score',
   'Designer notes and developer flag replies',
   'Read-only share links, revocable',
-  'Developers need no account or seat',
   'Archived handoffs keep working links',
 ];
 
@@ -43,10 +42,6 @@ const QUESTIONS: { question: string; answer: string }[] = [
     question: 'What counts as an analysis?',
     answer:
       'Running BuildBridge on a handoff’s screens. Running it again on a handoff that hasn’t changed reuses the last result and doesn’t use one.',
-  },
-  {
-    question: 'Do developers need a plan?',
-    answer: 'No. Developers open the share link in their browser. They don’t need an account, a seat or a plan.',
   },
   {
     question: `What happens when I reach ${ACTIVE_HANDOFF_CAP.Free} active handoffs?`,
@@ -67,11 +62,10 @@ export default function PricingPage() {
               Limits on handoffs, never on people.
             </h1>
             <p className="m-0 max-w-[480px] text-[16px] leading-6 text-[--color-text-body]">
-              You’re limited by how many handoffs are in flight and how many analyses you run. Developers who open a link
-              never pay, never sign up, never take a seat.
+              You’re limited by how many handoffs are in flight and how many analyses you run.
             </p>
             <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0 text-[14px] leading-5 text-[--color-text-body]">
-              {['No card to start', 'Every feature in Free', 'Developers free'].map((item) => (
+              {['No card to start', 'Every feature in Free'].map((item) => (
                 <li key={item} className="inline-flex items-center gap-1.5">
                   <Check aria-hidden="true" size={14} className="text-[--color-primary]" />
                   {item}
@@ -162,7 +156,7 @@ export default function PricingPage() {
                 <span className="truncate">build-bridge-alpha.vercel.app/share/7f3kq9</span>
               </span>
               <span className="flex flex-wrap gap-2">
-                {['Read-only', 'No sign-up', 'Revocable'].map((pill) => (
+                {['Read-only', 'Revocable'].map((pill) => (
                   <span key={pill} className="rounded-full bg-white/10 px-3 py-1 text-[12px] font-medium leading-4 text-white/85">
                     {pill}
                   </span>
