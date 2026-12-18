@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { MARKETING_CONTAINER } from '@/components/marketing/container';
 import { MarketingFooter } from '@/components/marketing/MarketingFooter';
@@ -8,7 +8,7 @@ import { MarketingHeader } from '@/components/marketing/MarketingHeader';
 import { PlanFinder } from '@/components/marketing/PlanFinder';
 import { SectionEyebrow } from '@/components/marketing/SectionEyebrow';
 import { buttonVariants } from '@/components/ui/Button';
-import { Check, Lock } from '@/components/ui/icons';
+import { Check, ChevronRight, Lock } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { ACTIVE_HANDOFF_CAP } from '@/lib/plan-limits';
 
@@ -26,32 +26,16 @@ const FREE_ANALYSES_PER_MONTH = 5;
 // and the plan finder show no button rather than one that goes nowhere.
 const TEAM_CONTACT_HREF: string | null = null;
 
-type Cell = string | true;
-const COMPARISON: { group: string; rows: { label: string; free: Cell; team: Cell }[] }[] = [
-  {
-    group: 'Limits',
-    rows: [
-      { label: 'Analyses each month', free: String(FREE_ANALYSES_PER_MONTH), team: 'Set with you' },
-      { label: 'Active handoffs at a time', free: String(ACTIVE_HANDOFF_CAP.Free), team: `Up to ${ACTIVE_HANDOFF_CAP.Paid}` },
-      { label: 'Re-runs on unchanged screens', free: 'Don’t count', team: 'Don’t count' },
-    ],
-  },
-  {
-    group: 'Included',
-    rows: [
-      { label: 'AI analysis with Detected / Inferred / Suggested labels', free: true, team: true },
-      { label: 'Guided review, gap answers, readiness score', free: true, team: true },
-      { label: 'Designer notes and developer flag replies', free: true, team: true },
-    ],
-  },
-  {
-    group: 'Sharing',
-    rows: [
-      { label: 'Read-only share links, revocable', free: true, team: true },
-      { label: 'Developers need no account or seat', free: true, team: true },
-      { label: 'Archived handoffs keep working links', free: true, team: true },
-    ],
-  },
+// Both plans include every feature; only the limits differ. These are listed
+// once, under the plan cards, rather than as identical rows for each plan.
+const INCLUDED = [
+  'Re-runs on unchanged screens don’t count',
+  'AI analysis with Detected / Inferred / Suggested labels',
+  'Guided review, gap answers, readiness score',
+  'Designer notes and developer flag replies',
+  'Read-only share links, revocable',
+  'Developers need no account or seat',
+  'Archived handoffs keep working links',
 ];
 
 const QUESTIONS: { question: string; answer: string }[] = [
@@ -69,8 +53,6 @@ const QUESTIONS: { question: string; answer: string }[] = [
     answer: 'Archive one to start another. Archived handoffs don’t count toward the limit, and their share links keep working.',
   },
 ];
-
-const FREE_COLUMN = 'bg-[color-mix(in_srgb,var(--color-primary-light)_55%,white)] border-x-[1.5px] border-x-[color-mix(in_srgb,var(--color-primary)_30%,white)]';
 
 /** Pricing — redesign `02 — Pricing` (refined P3). */
 export default function PricingPage() {
@@ -104,75 +86,61 @@ export default function PricingPage() {
           <div className="flex flex-col gap-4">
             <SectionEyebrow>Compare plans</SectionEyebrow>
             <h2 id="compare" className="m-0 text-[28px] font-semibold leading-9 tracking-[-0.5px] text-[--color-text-primary]">
-              Free and Team, side by side
+              Same features, different limits.
             </h2>
+            <p className="m-0 text-[16px] leading-6 text-[--color-text-body]">Both plans do everything BuildBridge does. Team raises the limits.</p>
           </div>
-          <div>
-            <table className="w-full table-fixed border-separate border-spacing-0 text-left text-[14px] leading-5">
-              <colgroup>
-                <col className="w-auto" />
-                <col className="w-[104px] sm:w-[260px] lg:w-[320px]" />
-                <col className="w-[104px] sm:w-[260px] lg:w-[320px]" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col" className="pb-6 align-top text-[12px] font-semibold uppercase tracking-[1.5px] text-[--color-text-secondary]">
-                    Plans
-                  </th>
-                  <th scope="col" className={cn('rounded-t-[16px] border-t-[1.5px] border-t-[color-mix(in_srgb,var(--color-primary)_30%,white)] p-3 align-top font-normal sm:p-5', FREE_COLUMN)}>
-                    <PlanHead name="Free" price="$0" summary="For one designer getting handoffs right.">
-                      <Link href="/sign-up" className={cn(buttonVariants({ variant: 'primary', size: 'md' }), 'h-auto min-h-10 whitespace-normal py-2 text-center')}>
-                        Start a handoff
-                      </Link>
-                    </PlanHead>
-                  </th>
-                  <th scope="col" className="p-3 align-top font-normal sm:p-5">
-                    <PlanHead name="Team" price="Set up with you" summary="For teams handing off several flows at once.">
-                      {TEAM_CONTACT_HREF ? (
-                        <Link href={TEAM_CONTACT_HREF} className={cn(buttonVariants({ variant: 'secondary', size: 'md' }), 'h-auto min-h-10 whitespace-normal py-2 text-center')}>
-                          Talk to us
-                        </Link>
-                      ) : (
-                        <span className="hidden max-w-[280px] text-[12px] leading-4 text-[--color-text-secondary] sm:block">Not open for sign-up yet. Start on Free; moving to Team later keeps your handoffs and share links as they are.</span>
-                      )}
-                    </PlanHead>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {COMPARISON.map((group, groupIndex) => (
-                  <Fragment key={group.group}>
-                    <tr>
-                      <th
-                        scope="colgroup"
-                        className="pb-3 pt-6 text-[12px] font-semibold uppercase tracking-[1.5px] text-[--color-text-secondary]"
-                      >
-                        {group.group}
-                      </th>
-                      <td className={FREE_COLUMN} />
-                      <td />
-                    </tr>
-                    {group.rows.map((row, rowIndex) => {
-                      const isLast = groupIndex === COMPARISON.length - 1 && rowIndex === group.rows.length - 1;
-                      return (
-                        <tr key={row.label}>
-                          <th scope="row" className="border-t border-[--color-border] py-3.5 pr-4 font-normal text-[--color-text-body]">
-                            {row.label}
-                          </th>
-                          <td className={cn('border-t border-[--color-border] px-3 py-3.5 sm:px-5 text-[--color-text-primary]', FREE_COLUMN, isLast && 'rounded-b-[16px] border-b-[1.5px] border-b-[color-mix(in_srgb,var(--color-primary)_30%,white)]')}>
-                            <CellValue value={row.free} />
-                          </td>
-                          <td className="border-t border-[--color-border] px-3 py-3.5 sm:px-5 text-[--color-text-primary]">
-                            <CellValue value={row.team} />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <PlanCard
+              name="Free"
+              price="$0"
+              summary="For one designer getting handoffs right."
+              limits={[
+                <><strong className="font-semibold text-[--color-text-primary]">{FREE_ANALYSES_PER_MONTH}</strong> analyses each month</>,
+                <><strong className="font-semibold text-[--color-text-primary]">{ACTIVE_HANDOFF_CAP.Free}</strong> active handoffs at a time</>,
+                'Everything else included',
+              ]}
+              highlighted
+            >
+              <Link href="/sign-up" className={cn(buttonVariants({ variant: 'primary', size: 'md' }), 'self-start')}>
+                Start a handoff
+              </Link>
+            </PlanCard>
+            <PlanCard
+              name="Team"
+              price="Set up with you"
+              summary="For teams handing off several flows at once."
+              limits={[
+                <><strong className="font-semibold text-[--color-text-primary]">Analyses</strong> set with you</>,
+                <><strong className="font-semibold text-[--color-text-primary]">Up to {ACTIVE_HANDOFF_CAP.Paid}</strong> active handoffs at a time</>,
+                'Everything else included',
+              ]}
+            >
+              {TEAM_CONTACT_HREF ? (
+                <Link href={TEAM_CONTACT_HREF} className={cn(buttonVariants({ variant: 'secondary', size: 'md' }), 'self-start')}>
+                  Talk to us
+                </Link>
+              ) : (
+                <p className="m-0 text-[12px] leading-4 text-[--color-text-secondary]">
+                  Not open for sign-up yet. Start on Free; moving to Team later keeps your handoffs and share links as they are.
+                </p>
+              )}
+            </PlanCard>
           </div>
+          <details className="group border-t border-[--color-border] pt-5">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-[4px] text-[16px] font-medium leading-6 text-[--color-primary] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-primary] [&::-webkit-details-marker]:hidden">
+              <ChevronRight aria-hidden="true" size={16} className="transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+              What’s included in both plans
+            </summary>
+            <ul className="m-0 mt-4 grid list-none grid-cols-1 gap-x-6 gap-y-3 p-0 md:grid-cols-2">
+              {INCLUDED.map((item) => (
+                <li key={item} className="flex gap-2.5 text-[16px] leading-6 text-[--color-text-body]">
+                  <Check aria-hidden="true" size={16} className="mt-1 shrink-0 text-[--color-primary]" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </details>
         </section>
 
         <section aria-labelledby="for-developers" className="bg-[--color-text-primary]">
@@ -235,25 +203,45 @@ export default function PricingPage() {
   );
 }
 
-function PlanHead({ name, price, summary, children }: { name: string; price: string; summary: string; children: ReactNode }) {
+function PlanCard({
+  name,
+  price,
+  summary,
+  limits,
+  highlighted = false,
+  children,
+}: {
+  name: string;
+  price: string;
+  summary: string;
+  limits: ReactNode[];
+  highlighted?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <span className="flex flex-col items-start gap-2">
-      <span className={cn('text-[14px] font-medium leading-5', name === 'Free' ? 'text-[--color-primary]' : 'text-[--color-text-primary]')}>{name}</span>
-      <span className="text-[20px] font-semibold leading-7 tracking-[-0.5px] text-[--color-text-primary] sm:text-[32px] sm:leading-10">{price}</span>
-      <span className="hidden text-[14px] leading-5 text-[--color-text-body] sm:block">{summary}</span>
-      <span className="pt-2">{children}</span>
-    </span>
+    <div
+      className={cn(
+        'flex flex-col gap-5 rounded-[16px] p-6 sm:p-7',
+        highlighted
+          ? 'border-[1.5px] border-[color-mix(in_srgb,var(--color-primary)_30%,white)] bg-[color-mix(in_srgb,var(--color-primary-light)_55%,white)]'
+          : 'border border-[--color-border] bg-white',
+      )}
+    >
+      <div className="flex flex-col gap-2">
+        <h3 className={cn('m-0 text-[14px] font-medium leading-5', highlighted ? 'text-[--color-primary]' : 'text-[--color-text-primary]')}>{name}</h3>
+        <p className={cn('m-0 font-semibold tracking-[-0.5px] text-[--color-text-primary]', price.length > 4 ? 'text-[24px] leading-8' : 'text-[32px] leading-10')}>{price}</p>
+        <p className="m-0 text-[14px] leading-5 text-[--color-text-body]">{summary}</p>
+      </div>
+      <hr className="m-0 border-0 border-t border-[--color-border]" />
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        {limits.map((limit, index) => (
+          <li key={index} className="flex items-baseline gap-2.5 text-[16px] leading-6 text-[--color-text-body]">
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 -translate-y-0.5 rounded-full bg-[--color-text-primary]" />
+            <span>{limit}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-auto flex flex-col">{children}</div>
+    </div>
   );
-}
-
-function CellValue({ value }: { value: Cell }) {
-  if (value === true) {
-    return (
-      <>
-        <Check aria-hidden="true" size={16} className="text-[--color-text-primary]" />
-        <span className="sr-only">Included</span>
-      </>
-    );
-  }
-  return <span>{value}</span>;
 }
