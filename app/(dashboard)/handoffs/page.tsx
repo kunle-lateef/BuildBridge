@@ -48,7 +48,7 @@ type HandoffsPageProps = {
 /**
  * The Handoffs dashboard, as in Figma `03 — Dashboard`: a tabbed table with
  * recent activity below, and "Needs your attention" plus drift on the
- * right. A brand-new account sees "Get started" instead of the table.
+ * right (first, below 1280px). A brand-new account sees "Get started" instead of the table.
  * Filter, sort, search and view live in the URL.
  */
 export default async function HandoffsPage({ searchParams }: HandoffsPageProps) {
@@ -235,8 +235,8 @@ export default async function HandoffsPage({ searchParams }: HandoffsPageProps) 
           <UsageCard usage={usage} />
         </div>
 
-        {/* Phones put what needs attention first. */}
-        <div className="flex flex-col gap-6 max-sm:order-first">
+        {/* Below 1280px the page is one column: what needs attention comes first, as on phones. */}
+        <div className="flex flex-col gap-6 max-xl:order-first">
           <AttentionQueue items={attentionItems} />
           {driftHandoffCount > 0 && (
             <div className="flex gap-3 rounded-[12px] border border-[--color-border] bg-white px-4 py-3">
