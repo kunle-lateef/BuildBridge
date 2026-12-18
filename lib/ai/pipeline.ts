@@ -19,7 +19,7 @@ import { db } from '@/lib/db';
 import { persistGapDetectionFindings, type NewIssueFinding } from '@/lib/decisions';
 import { logger } from '@/lib/logger';
 import { enqueueNotification } from '@/lib/notification-queue';
-import { computeReadiness, deriveHandoffStatus } from '@/lib/readiness';
+import { computeReadiness, countUnreviewedFindings, deriveHandoffStatus } from '@/lib/readiness';
 import { getObjectBytes } from '@/lib/storage';
 
 type StageFailure = { stage: string; context: string; error: string };
@@ -389,7 +389,10 @@ export async function runAnalysisPipeline(analysisRunId: string): Promise<void> 
     },
   });
 
-  const readiness = await computeReadiness(handoffId);
+  const [readiness, unreviewedCount] = await Promise.all([
+    computeReadiness(handoffId),
+    countUnreviewedFindings(handoffId),
+  ]);
 
   // Readiness must never look better than it is (AGENTS.md). Agreed with the
   // developer on Nov 22, following Figma `04 — Handoff`:
@@ -415,7 +418,7 @@ export async function runAnalysisPipeline(analysisRunId: string): Promise<void> 
         : finalStatus === 'PartiallyCompleted'
           ? { status: 'NeedsReview', readinessScore: null, readinessAlgorithmVersion: null }
           : {
-              status: deriveHandoffStatus('Analyzing', readiness.hasUnresolvedCritical),
+              status: deriveHandoffStatus('Analyzing', readiness.hasUnresolvedCritical, unreviewedCount),
               readinessScore: readiness.overall,
               readinessAlgorithmVersion: readiness.version,
             },

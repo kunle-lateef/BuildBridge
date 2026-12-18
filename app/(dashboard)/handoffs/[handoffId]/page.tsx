@@ -419,7 +419,9 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
   // guided panel walks it: gaps by severity, then values by provenance.
   // Responsive rules stay on the Responsive tab, as in the findings panel.
   const isGuided = guidedParam === '1' && tab === 'review';
-  const isReady = handoff.readinessScore !== null && unresolvedCriticalCount === 0;
+  // Ready needs no open critical gap and every finding reviewed (lib/readiness.ts).
+  const unreviewedCount = reviewCounts.overall.total - reviewCounts.overall.reviewed;
+  const isReady = handoff.readinessScore !== null && unresolvedCriticalCount === 0 && unreviewedCount === 0;
   const severityRank: Record<string, number> = { Critical: 0, High: 1, Medium: 2, Low: 3, Recommendation: 4 };
   const pinFor = (componentId: string | null) => {
     const screenId = componentId ? pinScreenIdByComponentId.get(componentId) : undefined;
@@ -540,7 +542,13 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
         See what the developer gets
       </Link>
     ) : (
-      <ShareHandoffButton key={`share-${variant}`} handoffId={handoff.id} shareLinks={shareLinkItems} variant={variant} />
+      <ShareHandoffButton
+        key={`share-${variant}`}
+        handoffId={handoff.id}
+        shareLinks={shareLinkItems}
+        unreviewedCount={unreviewedCount}
+        variant={variant}
+      />
     );
 
   if (phase === 'draft') {

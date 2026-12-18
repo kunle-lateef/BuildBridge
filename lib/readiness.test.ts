@@ -78,32 +78,41 @@ describe('calculateReadiness', () => {
 
 describe('deriveHandoffStatus', () => {
   it('moves Analyzing to Ready once there are no unresolved Critical issues — the moment analysis finishes', () => {
-    expect(deriveHandoffStatus('Analyzing', false)).toBe('Ready');
+    expect(deriveHandoffStatus('Analyzing', false, 0)).toBe('Ready');
   });
 
   it('moves Analyzing to NeedsReview when an unresolved Critical issue remains', () => {
-    expect(deriveHandoffStatus('Analyzing', true)).toBe('NeedsReview');
+    expect(deriveHandoffStatus('Analyzing', true, 0)).toBe('NeedsReview');
   });
 
   it('moves NeedsReview to Ready once the last unresolved Critical issue is resolved', () => {
-    expect(deriveHandoffStatus('NeedsReview', false)).toBe('Ready');
+    expect(deriveHandoffStatus('NeedsReview', false, 0)).toBe('Ready');
   });
 
   it('moves Ready back to NeedsReview if a Critical issue reappears (e.g. an unresolved conflict from re-analysis)', () => {
-    expect(deriveHandoffStatus('Ready', true)).toBe('NeedsReview');
+    expect(deriveHandoffStatus('Ready', true, 0)).toBe('NeedsReview');
   });
 
   it('never touches Draft — there is no analysis to be ready from yet', () => {
-    expect(deriveHandoffStatus('Draft', false)).toBe('Draft');
+    expect(deriveHandoffStatus('Draft', false, 0)).toBe('Draft');
   });
 
   it('never pulls a Shared handoff back to NeedsReview/Ready, even if a later decision changes readiness', () => {
-    expect(deriveHandoffStatus('Shared', true)).toBe('Shared');
-    expect(deriveHandoffStatus('Shared', false)).toBe('Shared');
+    expect(deriveHandoffStatus('Shared', true, 0)).toBe('Shared');
+    expect(deriveHandoffStatus('Shared', false, 0)).toBe('Shared');
+  });
+
+  it('keeps a handoff in NeedsReview while any finding is unreviewed, even with no Critical issue', () => {
+    expect(deriveHandoffStatus('Analyzing', false, 45)).toBe('NeedsReview');
+    expect(deriveHandoffStatus('NeedsReview', false, 1)).toBe('NeedsReview');
+  });
+
+  it('moves Ready back to NeedsReview when re-analysis adds findings to review', () => {
+    expect(deriveHandoffStatus('Ready', false, 3)).toBe('NeedsReview');
   });
 
   it('never touches an Archived handoff', () => {
-    expect(deriveHandoffStatus('Archived', false)).toBe('Archived');
+    expect(deriveHandoffStatus('Archived', false, 0)).toBe('Archived');
   });
 });
 

@@ -58,7 +58,11 @@ export function ReviewHeader({
   phoneMenu,
   phoneActions,
 }: ReviewHeaderProps) {
-  const isReady = readinessScore !== null && criticalOpenCount === 0;
+  // Ready needs no open critical gap AND every finding reviewed: AI output
+  // nobody has looked at never reads as ready (lib/readiness.ts).
+  const toReviewLeft = Math.max(0, findingCount - reviewedCount);
+  const isReady = readinessScore !== null && criticalOpenCount === 0 && toReviewLeft === 0;
+  const findingsLeftLabel = `${toReviewLeft} ${toReviewLeft === 1 ? 'finding' : 'findings'} to review`;
   const hasPhoneLayout = phoneMenu !== undefined;
 
   const readinessLine = readinessScore !== null && (
@@ -75,7 +79,7 @@ export function ReviewHeader({
           className={cn('block h-full rounded-full', isReady ? 'bg-[--color-success]' : 'bg-[--color-warning]')}
           style={{ width: `${readinessScore}%` }}
         />
-        {!isReady && (
+        {criticalOpenCount > 0 && (
           <span
             aria-hidden="true"
             className="absolute top-1/2 h-2.5 w-0.5 -translate-y-1/2 rounded-full bg-[--color-error]"
@@ -142,10 +146,13 @@ export function ReviewHeader({
                   <span className="flex-1" />
                   <HandoffStatusBadge status={status} isExample={isExample} />
                 </div>
-                {readinessScore !== null && !isReady && (
+                {readinessScore !== null && criticalOpenCount > 0 && (
                   <span className="text-[14px] font-medium leading-5 text-[--color-error]">
                     {criticalOpenCount} critical {criticalOpenCount === 1 ? 'gap blocks' : 'gaps block'} sharing
                   </span>
+                )}
+                {readinessScore !== null && toReviewLeft > 0 && (
+                  <span className="text-[14px] leading-5 text-[--color-text-secondary]">{findingsLeftLabel}</span>
                 )}
                 {readinessScore !== null &&
                   (() => {
@@ -197,9 +204,17 @@ export function ReviewHeader({
                 ) : (
                   <>
                     <span className="font-semibold text-[--color-text-primary]">Not ready</span>
-                    <span className="text-[--color-error]">
-                      {criticalOpenCount} critical {criticalOpenCount === 1 ? 'gap blocks' : 'gaps block'} sharing
-                    </span>
+                    {criticalOpenCount > 0 && (
+                      <span className="text-[--color-error]">
+                        {criticalOpenCount} critical {criticalOpenCount === 1 ? 'gap blocks' : 'gaps block'} sharing
+                      </span>
+                    )}
+                    {toReviewLeft > 0 && (
+                      <span className="text-[--color-text-secondary]">
+                        {criticalOpenCount > 0 && '· '}
+                        {findingsLeftLabel}
+                      </span>
+                    )}
                   </>
                 )}
               </p>

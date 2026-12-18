@@ -14,16 +14,39 @@ const REVIEW_DRIVEN_STATUSES: HandoffStatus[] = ['Analyzing', 'NeedsReview', 'Re
  * wherever readiness is recomputed (lib/ai/pipeline.ts on analysis
  * completion, recordDesignerDecision on every decision) so Ready is a real,
  * reachable state rather than a status value nothing ever sets.
+ *
+ * Ready also needs every finding reviewed (unreviewedCount 0): AI output
+ * nobody has looked at must never read as ready. This gates the status
+ * only; the readiness score's formula is unchanged, so its version isn't
+ * bumped.
  */
 export function deriveHandoffStatus(
   currentStatus: HandoffStatus,
   hasUnresolvedCritical: boolean,
+  unreviewedCount: number,
 ): HandoffStatus {
   if (!REVIEW_DRIVEN_STATUSES.includes(currentStatus)) {
     return currentStatus;
   }
 
-  return hasUnresolvedCritical ? 'NeedsReview' : 'Ready';
+  return hasUnresolvedCritical || unreviewedCount > 0 ? 'NeedsReview' : 'Ready';
+}
+
+/**
+ * Findings still waiting for the designer: unreviewed component values
+ * (components, their specs and states), unreviewed responsive rules and
+ * open gaps. Counts the same rows as lib/review-counts.ts does for the
+ * header's "X of Y reviewed", so the status and that line can't disagree.
+ */
+export async function countUnreviewedFindings(handoffId: string): Promise<number> {
+  const counts = await Promise.all([
+    db.component.count({ where: { handoffId, reviewStatus: 'Unreviewed' } }),
+    db.specification.count({ where: { component: { handoffId }, reviewStatus: 'Unreviewed' } }),
+    db.componentState.count({ where: { component: { handoffId }, reviewStatus: 'Unreviewed' } }),
+    db.responsiveRule.count({ where: { screen: { handoffId }, reviewStatus: 'Unreviewed' } }),
+    db.handoffIssue.count({ where: { handoffId, status: { in: ['Open', 'InReview'] } } }),
+  ]);
+  return counts.reduce((sum, n) => sum + n, 0);
 }
 
 /**
@@ -216,12 +239,15 @@ export async function recomputeHandoffReadiness(
   handoffId: string,
   currentStatus: HandoffStatus,
 ): Promise<ReadinessResult> {
-  const readiness = await computeReadiness(handoffId);
+  const [readiness, unreviewedCount] = await Promise.all([
+    computeReadiness(handoffId),
+    countUnreviewedFindings(handoffId),
+  ]);
 
   await db.handoff.update({
     where: { id: handoffId },
     data: {
-      status: deriveHandoffStatus(currentStatus, readiness.hasUnresolvedCritical),
+      status: deriveHandoffStatus(currentStatus, readiness.hasUnresolvedCritical, unreviewedCount),
       readinessScore: readiness.overall,
       readinessAlgorithmVersion: readiness.version,
     },

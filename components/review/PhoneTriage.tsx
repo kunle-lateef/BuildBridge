@@ -230,13 +230,20 @@ function StickyBar({ children }: { children: ReactNode }) {
 }
 
 function StateCard({ readinessScore, criticalOpenCount, reviewedCount, findingCount }: PhoneTriageProps) {
-  const isReady = readinessScore !== null && criticalOpenCount === 0;
+  // Same rule as the Review header: no open critical gap and every finding reviewed.
+  const toReviewLeft = Math.max(0, findingCount - reviewedCount);
+  const isReady = readinessScore !== null && criticalOpenCount === 0 && toReviewLeft === 0;
   return (
     <div className="flex flex-col gap-1 rounded-[12px] border border-[--color-border] bg-white px-4 py-4">
       <span className="text-[16px] font-semibold leading-6 text-[--color-text-primary]">{isReady ? 'Ready to share' : 'Not ready'}</span>
       {!isReady && criticalOpenCount > 0 && (
         <span className="text-[14px] font-medium leading-5 text-[--color-error]">
           {criticalOpenCount} critical {criticalOpenCount === 1 ? 'gap blocks' : 'gaps block'} sharing
+        </span>
+      )}
+      {!isReady && toReviewLeft > 0 && (
+        <span className="text-[14px] leading-5 text-[--color-text-secondary]">
+          {toReviewLeft} {toReviewLeft === 1 ? 'finding' : 'findings'} to review
         </span>
       )}
       <span className="text-[12px] leading-4 tracking-[0.2px] text-[--color-text-secondary]">

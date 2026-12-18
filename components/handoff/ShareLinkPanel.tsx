@@ -22,9 +22,11 @@ type ShareLinkItem = {
 type ShareLinkPanelProps = {
   handoffId: string;
   shareLinks: ShareLinkItem[];
+  /** Findings not reviewed yet. Sharing still works, but the confirm says so first. */
+  unreviewedCount?: number;
 };
 
-export function ShareLinkPanel({ handoffId, shareLinks }: ShareLinkPanelProps) {
+export function ShareLinkPanel({ handoffId, shareLinks, unreviewedCount = 0 }: ShareLinkPanelProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [isCreateConfirmOpen, setIsCreateConfirmOpen] = useState(false);
@@ -138,9 +140,19 @@ export function ShareLinkPanel({ handoffId, shareLinks }: ShareLinkPanelProps) {
         open={isCreateConfirmOpen}
         onClose={() => setIsCreateConfirmOpen(false)}
         onConfirm={() => void confirmCreate()}
-        title="Share this handoff?"
-        description="Anyone with the link can view the confirmed specs, components, and states — no BuildBridge account required. You can revoke it any time."
-        confirmLabel="Share"
+        {...(unreviewedCount > 0
+          ? {
+              title: 'Share before you finish reviewing?',
+              description: `${unreviewedCount} ${unreviewedCount === 1 ? 'finding isn’t' : 'findings aren’t'} decided yet. Your developer will see ${unreviewedCount === 1 ? 'it' : 'them'} marked “Not decided yet” until you decide ${unreviewedCount === 1 ? 'it' : 'them'}.`,
+              confirmLabel: 'Share anyway',
+              cancelLabel: 'Keep reviewing',
+            }
+          : {
+              title: 'Share this handoff?',
+              description:
+                'Anyone with the link can see this handoff’s specs, components and states without an account. You can revoke it any time.',
+              confirmLabel: 'Share',
+            })}
         isConfirming={isCreating}
       />
 

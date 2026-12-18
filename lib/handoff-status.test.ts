@@ -9,6 +9,7 @@ const analysed = {
   latestSuccessfulRunStatus: 'Completed' as const,
   hasActiveShareLink: false,
   hasUnresolvedCritical: false,
+  unreviewedCount: 0,
 };
 
 describe('statusAfterUnarchive', () => {
@@ -25,7 +26,11 @@ describe('statusAfterUnarchive', () => {
     expect(statusAfterUnarchive({ ...analysed, latestRunStatus: 'Queued', latestSuccessfulRunStatus: null })).toBe('Analyzing');
   });
 
-  it('is Ready when analysed with no open critical gap', () => {
+  it('needs review while findings are still unreviewed, even with no critical gap', () => {
+    expect(statusAfterUnarchive({ ...analysed, unreviewedCount: 12 })).toBe('NeedsReview');
+  });
+
+  it('is Ready when analysed with no open critical gap and every finding reviewed', () => {
     expect(statusAfterUnarchive(analysed)).toBe('Ready');
   });
 
