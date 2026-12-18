@@ -1,7 +1,7 @@
 import type { AnalysisRunStatus, HandoffStatus } from '@prisma/client';
 
 import { db } from '@/lib/db';
-import { computeReadiness, deriveHandoffStatus } from '@/lib/readiness';
+import { computeReadiness, countUnreviewedFindings, deriveHandoffStatus } from '@/lib/readiness';
 
 export type UnarchiveFacts = {
   /** Status of the newest analysis run of any kind, or null if none ran. */
@@ -10,6 +10,8 @@ export type UnarchiveFacts = {
   latestSuccessfulRunStatus: 'Completed' | 'PartiallyCompleted' | null;
   hasActiveShareLink: boolean;
   hasUnresolvedCritical: boolean;
+  /** Findings still to review; Ready needs none (lib/readiness.ts). */
+  unreviewedCount: number;
 };
 
 /**
@@ -30,7 +32,7 @@ export function statusAfterUnarchive(facts: UnarchiveFacts): HandoffStatus {
   if (facts.latestSuccessfulRunStatus === null) return 'Draft';
   if (facts.hasActiveShareLink) return 'Shared';
   if (facts.latestSuccessfulRunStatus === 'PartiallyCompleted') return 'NeedsReview';
-  return deriveHandoffStatus('Analyzing', facts.hasUnresolvedCritical);
+  return deriveHandoffStatus('Analyzing', facts.hasUnresolvedCritical, facts.unreviewedCount);
 }
 
 export async function gatherUnarchiveFacts(handoffId: string, now: Date = new Date()): Promise<UnarchiveFacts> {
@@ -46,11 +48,13 @@ export async function gatherUnarchiveFacts(handoffId: string, now: Date = new Da
     }),
     computeReadiness(handoffId),
   ]);
+  const unreviewedCount = await countUnreviewedFindings(handoffId);
 
   return {
     latestRunStatus: latestRun?.status ?? null,
     latestSuccessfulRunStatus: (latestSuccessfulRun?.status as UnarchiveFacts['latestSuccessfulRunStatus']) ?? null,
     hasActiveShareLink: activeShareLinks > 0,
     hasUnresolvedCritical: readiness.hasUnresolvedCritical,
+    unreviewedCount,
   };
 }

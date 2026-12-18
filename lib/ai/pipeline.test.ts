@@ -34,11 +34,12 @@ const mockTx = {
 const mockDb = {
   analysisRun: { findUniqueOrThrow: vi.fn(), update: vi.fn(), count: vi.fn().mockResolvedValue(0) },
   screen: { findMany: vi.fn(), update: vi.fn(), count: vi.fn() },
-  component: { findUniqueOrThrow: vi.fn(), findMany: vi.fn() },
+  component: { count: vi.fn().mockResolvedValue(0), findUniqueOrThrow: vi.fn(), findMany: vi.fn() },
   componentInstance: { findMany: vi.fn() },
-  specification: { createMany: vi.fn(), findMany: vi.fn() },
-  componentState: { createMany: vi.fn(), findMany: vi.fn() },
-  responsiveRule: { createMany: vi.fn(), findMany: vi.fn() },
+  specification: { count: vi.fn().mockResolvedValue(0), createMany: vi.fn(), findMany: vi.fn() },
+  componentState: { count: vi.fn().mockResolvedValue(0), createMany: vi.fn(), findMany: vi.fn() },
+  responsiveRule: { count: vi.fn().mockResolvedValue(0), createMany: vi.fn(), findMany: vi.fn() },
+  handoffIssue: { count: vi.fn().mockResolvedValue(0) },
   handoff: { update: vi.fn() },
   $transaction: vi.fn(async (callback: (tx: typeof mockTx) => unknown) => callback(mockTx)),
 };
