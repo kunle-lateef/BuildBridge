@@ -26,7 +26,7 @@ export function HeroIntro() {
         <div className="flex flex-col gap-8">
           <p className="text-[16px] leading-6 text-[--color-text-secondary]">
             Upload finished screens. BuildBridge lists the specs, states and breakpoints it finds and labels each one
-            detected, inferred or suggested. You confirm them, then share a read-only link.
+            detected, inferred or suggested. You confirm them, then share them with your developer.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link href="/sign-up" className={buttonVariants({ variant: 'primary', size: 'lg' })}>

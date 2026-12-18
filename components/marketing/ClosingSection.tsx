@@ -24,7 +24,7 @@ export function ClosingSection() {
               Give developers a handoff they don’t have to double‑check.
             </h2>
             <p className="m-0 text-[16px] leading-6 text-white/[0.72]">
-              Upload finished screens, answer the gaps, then share one read-only link.
+              Upload finished screens, answer the gaps, then share one link.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link href="/sign-up" className={buttonVariants({ variant: 'primary', size: 'lg' })}>
@@ -40,9 +40,6 @@ export function ClosingSection() {
                 See an example handoff
               </Link>
             </div>
-            <p className="m-0 text-[14px] leading-5 text-white/60">
-              Got a link from a designer? Open it. You don’t need an account.
-            </p>
           </div>
           <ShareCard className="justify-self-stretch p-5 sm:p-7 lg:max-w-none" />
         </div>

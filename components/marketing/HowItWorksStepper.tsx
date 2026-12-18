@@ -18,7 +18,7 @@ const STEPS: Step[] = [
   { name: 'Detect gaps', who: 'BuildBridge', title: 'Detect gaps', body: 'Missing states, unclear breakpoints and incomplete specs are listed with a severity, pinned to where they are on the screen.' },
   { name: 'Review', who: 'You', title: 'Review', body: 'You confirm, change or reject each finding. Nothing is decided for you.' },
   { name: 'Resolve', who: 'You', title: 'Resolve', body: 'Answer the gaps. An open critical gap keeps the handoff from being ready.' },
-  { name: 'Handoff', who: 'Your developer', title: 'Handoff', body: 'Share one read-only link. Your developer sees only what you decided.' },
+  { name: 'Handoff', who: 'Your developer', title: 'Handoff', body: 'Share one link. Your developer sees only what you decided.' },
 ];
 
 const PINS: { n: number; region: Region }[] = [

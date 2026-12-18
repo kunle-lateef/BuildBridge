@@ -50,7 +50,7 @@ export function ShareCard({ className }: { className?: string }) {
         </span>
       </div>
       <span className="text-[12px] leading-4 tracking-[0.2px] text-[--color-text-secondary]">
-        No account needed · flags come back to you
+        Developer flags come back to you
       </span>
     </figure>
   );
