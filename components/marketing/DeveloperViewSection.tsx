@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
 import { MARKETING_CONTAINER } from '@/components/marketing/container';
-import { SectionEyebrow } from '@/components/marketing/SectionEyebrow';
 import { Check, Copy, Download, Globe, Lock, User } from '@/components/ui/icons';
 import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
 import { ReviewStatusBadge } from '@/components/ui/ReviewStatusBadge';
@@ -50,7 +49,6 @@ export function DeveloperViewSection() {
       <div className={cn(MARKETING_CONTAINER, 'flex flex-col gap-14 py-20')}>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,640px)_400px] lg:items-end lg:justify-between lg:gap-16">
           <div className="flex flex-col gap-4">
-            <SectionEyebrow>For developers</SectionEyebrow>
             <h2 className="m-0 text-[32px] font-semibold leading-10 tracking-[-1px] text-[--color-text-primary] sm:text-[48px] sm:leading-[56px]">
               What your developer opens
             </h2>
@@ -68,16 +66,16 @@ export function DeveloperViewSection() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <Card className="lg:col-span-7" n={1} title="Read what’s decided" body="Decided values first, each with its source. Everything else sits apart, marked to check with you. This is the public example, as it is.">
+          <Card className="lg:col-span-7" title="Read what’s decided" body="Decided values first, each with its source. Everything else sits apart, marked to check with you. This is the public example, as it is.">
             <ReadProof />
           </Card>
-          <Card className="lg:col-span-5" n={2} title="Copy it the way they work" body="Every decided value as a checklist, or the whole handoff as a Markdown file for a ticket." isDark>
+          <Card className="lg:col-span-5" title="Copy it the way they work" body="Every decided value as a checklist, or the whole handoff as a Markdown file for a ticket." isDark>
             <CopyProof />
           </Card>
-          <Card className="lg:col-span-5" n={3} title="Flag what looks wrong" body="One question about one value, without leaving the page. Your reply shows up right there.">
+          <Card className="lg:col-span-5" title="Flag what looks wrong" body="One question about one value, without leaving the page. Your reply shows up right there.">
             <FlagProof />
           </Card>
-          <Card className="lg:col-span-7" n={4} title="Mark it implemented" body="They tick values off as they build, and you see the progress.">
+          <Card className="lg:col-span-7" title="Mark it implemented" body="They tick values off as they build, and you see the progress.">
             <ImplementedProof />
           </Card>
         </div>
@@ -86,7 +84,7 @@ export function DeveloperViewSection() {
   );
 }
 
-function Card({ n, title, body, isDark = false, className, children }: { n: number; title: string; body: string; isDark?: boolean; className?: string; children: ReactNode }) {
+function Card({ title, body, isDark = false, className, children }: { title: string; body: string; isDark?: boolean; className?: string; children: ReactNode }) {
   return (
     <article
       className={cn(
@@ -96,10 +94,7 @@ function Card({ n, title, body, isDark = false, className, children }: { n: numb
       )}
     >
       <div className={cn('flex flex-col gap-2.5 p-6 sm:p-8', !isDark && 'border-b border-[--color-border] bg-white')}>
-        <h3 className="m-0 flex items-baseline gap-2.5">
-          <span className={cn('font-mono text-[13px] leading-[18px]', isDark ? 'text-white/60' : 'text-[--color-primary]')}>
-            {String(n).padStart(2, '0')}
-          </span>
+        <h3 className="m-0">
           <span className={cn('text-[20px] font-semibold leading-7', isDark ? 'text-white' : 'text-[--color-text-primary]')}>{title}</span>
         </h3>
         <p className={cn('m-0 max-w-[460px] text-[14px] leading-5', isDark ? 'text-white/[0.72]' : 'text-[--color-text-body]')}>{body}</p>

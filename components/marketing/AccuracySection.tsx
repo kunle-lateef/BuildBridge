@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
 import { MARKETING_CONTAINER } from '@/components/marketing/container';
-import { SectionEyebrow } from '@/components/marketing/SectionEyebrow';
 import { Loader2 } from '@/components/ui/icons';
 import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
 import { cn } from '@/lib/cn';
@@ -37,7 +36,6 @@ export function AccuracySection() {
       <div className={cn(MARKETING_CONTAINER, 'flex flex-col gap-12 py-20')}>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,640px)_440px] lg:items-end lg:justify-between lg:gap-16">
           <div className="flex flex-col gap-4">
-            <SectionEyebrow>Accuracy</SectionEyebrow>
             <h2 className="m-0 text-[32px] font-semibold leading-10 tracking-[-1px] text-[--color-text-primary] sm:text-[48px] sm:leading-[56px]">
               Every finding shows how sure it is
             </h2>

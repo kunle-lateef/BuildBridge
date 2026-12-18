@@ -96,8 +96,8 @@ export function HowItWorksStepper() {
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
             <span className="flex items-center gap-2">
-              <span className="text-[12px] font-semibold uppercase leading-4 tracking-[1.5px] text-[--color-primary]">
-                Step {String(active + 1).padStart(2, '0')}
+              <span className="text-[14px] font-medium leading-5 text-[--color-text-secondary]">
+                Step {active + 1} of {STEPS.length}
               </span>
               <span className="rounded-full bg-[--color-primary-light] px-2.5 py-0.5 text-[12px] font-medium leading-4 text-[--color-primary]">{step.who}</span>
             </span>
@@ -109,14 +109,6 @@ export function HowItWorksStepper() {
 
         <figure className="m-0 flex flex-col items-center gap-3">
           <div className="w-full max-w-[440px] overflow-hidden rounded-[12px] border border-[--color-border] bg-white shadow-[0_16px_40px_-8px_rgba(15,23,42,0.10)]">
-            <div aria-hidden="true" className="flex items-center gap-3 border-b border-[--color-border] bg-[--color-background] px-3 py-2">
-              <span className="flex gap-1">
-                <span className="h-2 w-2 rounded-full bg-[--color-border]" />
-                <span className="h-2 w-2 rounded-full bg-[--color-border]" />
-                <span className="h-2 w-2 rounded-full bg-[--color-border]" />
-              </span>
-              <span className="mx-auto rounded-[6px] bg-white px-3 py-0.5 font-mono text-[12px] leading-4 text-[--color-text-secondary]">checkout.example</span>
-            </div>
           <div className="relative">
             <Image
               src="/example/checkout.png"

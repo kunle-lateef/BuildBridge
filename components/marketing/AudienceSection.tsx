@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
 import { MARKETING_CONTAINER } from '@/components/marketing/container';
-import { SectionEyebrow } from '@/components/marketing/SectionEyebrow';
 import { ReviewStatusBadge } from '@/components/ui/ReviewStatusBadge';
 import { SeverityBadge } from '@/components/ui/SeverityBadge';
 import { cn } from '@/lib/cn';
@@ -60,7 +59,6 @@ export function AudienceSection() {
         )}
       >
         <div className="flex flex-col gap-4">
-          <SectionEyebrow>Who it’s for</SectionEyebrow>
           <h2 className="m-0 text-[32px] font-semibold leading-10 tracking-[-1px] text-[--color-text-primary] sm:text-[48px] sm:leading-[56px]">
             What designers review, and what developers get
           </h2>
@@ -75,8 +73,8 @@ export function AudienceSection() {
         <div className="bg-white">
           <div className="ml-auto flex max-w-[620px] flex-col gap-10 px-5 py-16 sm:px-10 lg:pr-16">
             <RoleHeading overline="For designers" title="You decide what’s true." />
-            <ol className="m-0 flex list-none flex-col gap-10 p-0">
-              <PointRow index={0} point={DESIGNER_POINTS[0]}>
+            <ul className="m-0 flex list-none flex-col gap-10 p-0">
+              <PointRow point={DESIGNER_POINTS[0]}>
                 <span className="inline-flex items-center gap-2.5 rounded-[10px] border border-[--color-border] bg-white px-3.5 py-2.5">
                   <SeverityBadge severity="High" />
                   <span className="text-[14px] font-medium leading-5 text-[--color-text-primary]">
@@ -84,14 +82,14 @@ export function AudienceSection() {
                   </span>
                 </span>
               </PointRow>
-              <PointRow index={1} point={DESIGNER_POINTS[1]}>
+              <PointRow point={DESIGNER_POINTS[1]}>
                 <span className="flex flex-wrap items-center gap-2">
                   <ReviewStatusBadge status="Confirmed" />
                   <ReviewStatusBadge status="Modified" />
                   <ReviewStatusBadge status="Rejected" />
                 </span>
               </PointRow>
-              <PointRow index={2} point={DESIGNER_POINTS[2]}>
+              <PointRow point={DESIGNER_POINTS[2]}>
                 <span className="flex max-w-[340px] flex-col gap-0.5 rounded-[6px] border border-l-[3px] border-[--color-border] border-l-[--color-primary] bg-white px-3.5 py-2.5">
                   <span className="text-[12px] font-medium leading-4 text-[--color-text-secondary]">
                     Note from the designer
@@ -101,16 +99,16 @@ export function AudienceSection() {
                   </span>
                 </span>
               </PointRow>
-            </ol>
+            </ul>
           </div>
         </div>
 
         <div className="bg-[--color-text-primary]">
           <div className="mr-auto flex max-w-[620px] flex-col gap-10 px-5 py-16 sm:px-10 lg:pl-16">
             <RoleHeading overline="For developers" title="You build from what’s decided." isDark />
-            <ol className="m-0 flex list-none flex-col gap-10 p-0">
+            <ul className="m-0 flex list-none flex-col gap-10 p-0">
               {DEVELOPER_POINTS.map((point, index) => (
-                <PointRow key={point.title} index={index} point={point} isDark>
+                <PointRow key={point.title} point={point} isDark>
                   {index === 0 && (
                     <span className="flex flex-wrap gap-1.5">
                       {SHARE_SECTIONS.map((section) => (
@@ -125,7 +123,7 @@ export function AudienceSection() {
                   )}
                 </PointRow>
               ))}
-            </ol>
+            </ul>
           </div>
         </div>
       </div>
@@ -133,9 +131,6 @@ export function AudienceSection() {
       <div className="bg-[--color-primary]">
         <div className={cn(MARKETING_CONTAINER, 'py-14 lg:py-16')}>
           <div className="flex max-w-[480px] flex-col gap-3.5">
-            <span className="text-[12px] font-semibold uppercase leading-4 tracking-[1.5px] text-white/[0.72]">
-              The hand-off
-            </span>
             <h3 className="m-0 text-[28px] font-semibold leading-9 tracking-[-0.5px] text-white sm:text-[36px] sm:leading-[44px]">
               One link, once it’s ready.
             </h3>
@@ -182,26 +177,16 @@ function RoleHeading({
 }
 
 function PointRow({
-  index,
   point,
   isDark = false,
   children,
 }: {
-  index: number;
   point: Point;
   isDark?: boolean;
   children?: ReactNode;
 }) {
   return (
     <li className="flex gap-5">
-      <span
-        className={cn(
-          'w-6 shrink-0 pt-1 font-mono text-[13px] leading-[18px]',
-          isDark ? 'text-white/50' : 'text-[--color-primary]',
-        )}
-      >
-        {String(index + 1).padStart(2, '0')}
-      </span>
       <span className="flex flex-col gap-2.5">
         <span
           className={cn(

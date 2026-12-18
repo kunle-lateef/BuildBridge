@@ -168,7 +168,6 @@ export default function PricingPage() {
 
         <section aria-labelledby="pricing-questions" className={cn(MARKETING_CONTAINER, 'grid grid-cols-1 gap-10 py-24 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-24')}>
           <div className="flex flex-col gap-4">
-            <SectionEyebrow>Questions</SectionEyebrow>
             <h2 id="pricing-questions" className="m-0 text-[28px] font-semibold leading-9 tracking-[-0.5px] text-[--color-text-primary] sm:text-[36px] sm:leading-[44px]">
               Questions about plans
             </h2>
@@ -177,19 +176,16 @@ export default function PricingPage() {
               exactly as they are.
             </p>
           </div>
-          <ol className="m-0 flex list-none flex-col border-t border-[--color-text-primary] p-0">
-            {QUESTIONS.map((item, index) => (
-              <li key={item.question} className="grid grid-cols-[40px_minmax(0,1fr)] gap-2 border-b border-[--color-border] py-7 sm:grid-cols-[56px_minmax(0,1fr)]">
-                <span aria-hidden="true" className="pt-1 font-mono text-[13px] leading-[18px] text-[--color-primary]">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
+          <ul className="m-0 flex list-none flex-col border-t border-[--color-text-primary] p-0">
+            {QUESTIONS.map((item) => (
+              <li key={item.question} className="border-b border-[--color-border] py-7">
                 <div className="flex max-w-[560px] flex-col gap-2.5">
                   <h3 className="m-0 text-[18px] font-semibold leading-7 text-[--color-text-primary]">{item.question}</h3>
                   <p className="m-0 text-[16px] leading-6 text-[--color-text-body]">{item.answer}</p>
                 </div>
               </li>
             ))}
-          </ol>
+          </ul>
         </section>
       </main>
       <MarketingFooter />
