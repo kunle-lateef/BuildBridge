@@ -1,6 +1,5 @@
 import { MARKETING_CONTAINER } from '@/components/marketing/container';
 import { HowItWorksStepper } from '@/components/marketing/HowItWorksStepper';
-import { SectionEyebrow } from '@/components/marketing/SectionEyebrow';
 import { cn } from '@/lib/cn';
 
 /**
@@ -14,7 +13,6 @@ export function HowItWorksSection() {
       <div className={cn(MARKETING_CONTAINER, 'flex flex-col gap-12 pb-20 pt-20')}>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,640px)_400px] lg:items-end lg:justify-between lg:gap-16">
           <div className="flex flex-col gap-4">
-            <SectionEyebrow>How it works</SectionEyebrow>
             <h2 className="m-0 text-[32px] font-semibold leading-10 tracking-[-1px] text-[--color-text-primary] sm:text-[48px] sm:leading-[56px]">
               How a handoff comes together
             </h2>

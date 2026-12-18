@@ -1,7 +1,6 @@
 import Link from 'next/link';
 
 import { MARKETING_CONTAINER } from '@/components/marketing/container';
-import { SectionEyebrow } from '@/components/marketing/SectionEyebrow';
 import { buttonVariants } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 
@@ -43,7 +42,6 @@ export function FaqSection() {
     <section id="faq" className="scroll-mt-20">
       <div className={cn(MARKETING_CONTAINER, 'grid grid-cols-1 gap-12 py-20 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-24')}>
         <div className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-          <SectionEyebrow>Questions</SectionEyebrow>
           <h2 className="m-0 text-[32px] font-semibold leading-10 tracking-[-1px] text-[--color-text-primary] sm:text-[36px] sm:leading-[44px]">
             Common questions
           </h2>
@@ -58,19 +56,16 @@ export function FaqSection() {
           </div>
         </div>
 
-        <ol className="m-0 flex list-none flex-col border-t border-[--color-text-primary] p-0">
-          {FAQ_ITEMS.map((item, index) => (
-            <li key={item.question} className="grid grid-cols-[40px_minmax(0,1fr)] gap-2 border-b border-[--color-border] py-8 last:border-b-0 sm:grid-cols-[56px_minmax(0,1fr)]">
-              <span aria-hidden="true" className="pt-1 font-mono text-[13px] leading-[18px] text-[--color-primary]">
-                {String(index + 1).padStart(2, '0')}
-              </span>
+        <ul className="m-0 flex list-none flex-col border-t border-[--color-text-primary] p-0">
+          {FAQ_ITEMS.map((item) => (
+            <li key={item.question} className="border-b border-[--color-border] py-8 last:border-b-0">
               <div className="flex max-w-[560px] flex-col gap-3">
                 <h3 className="m-0 text-[20px] font-semibold leading-7 text-[--color-text-primary]">{item.question}</h3>
                 <p className="m-0 text-[16px] leading-6 text-[--color-text-body]">{item.answer}</p>
               </div>
             </li>
           ))}
-        </ol>
+        </ul>
       </div>
     </section>
   );
