@@ -15,7 +15,7 @@ import { auth } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { getPortfolioDrift } from '@/lib/drift';
 import { EXAMPLE } from '@/lib/example/fixture';
-import { summarizeUsage } from '@/lib/plan-limits';
+import { activeHandoffLimitNote, summarizeUsage } from '@/lib/plan-limits';
 import { failStalledRuns } from '@/lib/stalled-runs';
 import { createSignedReadUrl } from '@/lib/storage';
 import type { HandoffStatus } from '@/lib/types';
@@ -266,6 +266,7 @@ export default async function HandoffsPage({ searchParams }: HandoffsPageProps) 
  * drawer (Figma "Handoffs — Mobile 390"). Same numbers as the sidebar card.
  */
 function UsageCard({ usage }: { usage: ReturnType<typeof summarizeUsage> }) {
+  const limitNote = activeHandoffLimitNote(usage.activeCount, usage.activeCap);
   return (
     <div className="flex flex-col gap-1 rounded-[8px] border border-[--color-border] bg-white px-4 py-3 text-[12px] leading-4 tracking-[0.2px] lg:hidden">
       <div className="flex items-start justify-between gap-3">
@@ -279,9 +280,9 @@ function UsageCard({ usage }: { usage: ReturnType<typeof summarizeUsage> }) {
           On pace for about {usage.projectedOver}, over your limit. Resets {usage.resetsOn}.
         </span>
       )}
-      <span className="text-[--color-text-secondary]">
+      <span className={limitNote?.isOver ? 'text-[--color-warning]' : 'text-[--color-text-secondary]'}>
         {usage.activeCount} of {usage.activeCap} active handoffs.
-        {usage.activeCount >= usage.activeCap && ' Archive one to start a new handoff.'}
+        {limitNote && ` ${limitNote.text}`}
       </span>
     </div>
   );
