@@ -19,6 +19,8 @@ export type StageProgress = {
 type AnalysisProgressPanelProps = {
   runStatus: AnalysisRunStatus;
   stages: StageProgress[];
+  /** The run was stopped because it stopped responding (lib/stalled-runs.ts), not because a stage errored. */
+  stalled?: boolean;
   className?: string;
 };
 
@@ -33,6 +35,9 @@ const NOTE: Partial<Record<AnalysisRunStatus, string>> = {
     'This usually clears up on a second try. If it fails again, check the screens are clean exports, not photos or very long scrolls.',
 };
 
+const STALLED_NOTE =
+  'This usually clears up on a second try. If it stops again, check the screens are clean exports, not photos or very long scrolls.';
+
 /**
  * The Analysis panel (Figma `04 — Handoff` → "Review — Analyzing",
  * "— Partly analyzed", "— Analysis failed"): the five stages, each with its
@@ -41,10 +46,11 @@ const NOTE: Partial<Record<AnalysisRunStatus, string>> = {
  * from persisted findings, so a refresh is always the real progress.
  * A stage that didn't finish never reads as done.
  */
-export function AnalysisProgressPanel({ runStatus, stages, className }: AnalysisProgressPanelProps) {
+export function AnalysisProgressPanel({ runStatus, stages, stalled = false, className }: AnalysisProgressPanelProps) {
   const router = useRouter();
   const isActive = runStatus === 'Queued' || runStatus === 'Processing';
   const firstIncomplete = stages.findIndex((stage) => stage.status === 'incomplete');
+  const note = stalled && runStatus === 'Failed' ? STALLED_NOTE : NOTE[runStatus];
 
   useEffect(() => {
     if (!isActive) return;
@@ -80,13 +86,13 @@ export function AnalysisProgressPanel({ runStatus, stages, className }: Analysis
               >
                 {stage.status === 'done' && stage.countLabel}
                 {stage.status === 'running' && 'In progress'}
-                {stage.status === 'incomplete' && (runStatus === 'Failed' ? (didNotRun ? 'Didn’t run' : 'Failed') : 'Didn’t finish · check by hand')}
+                {stage.status === 'incomplete' && (runStatus === 'Failed' ? (didNotRun ? 'Didn’t run' : stalled ? 'Stopped' : 'Failed') : 'Didn’t finish · check by hand')}
               </span>
             </li>
           );
         })}
       </ul>
-      {NOTE[runStatus] && <p className="m-0 px-4 pb-4 pt-1 text-[14px] leading-5 text-[--color-text-secondary]">{NOTE[runStatus]}</p>}
+      {note && <p className="m-0 px-4 pb-4 pt-1 text-[14px] leading-5 text-[--color-text-secondary]">{note}</p>}
     </aside>
   );
 }

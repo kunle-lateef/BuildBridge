@@ -5,6 +5,7 @@ import { addMonths, isBefore } from 'date-fns';
 import { db } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { enqueueAnalysisRun } from '@/lib/queue';
+import { failStalledRuns } from '@/lib/stalled-runs';
 import type { ActionResult } from '@/lib/types';
 
 // 2: specifications carry numericValue (drift compares numbers by unit).
@@ -57,6 +58,10 @@ export async function startAnalysisRun(
       error: { code: 'no_screens', message: 'Upload at least one screen before starting analysis.' },
     };
   }
+
+  // A stalled run would otherwise count as in flight forever, and "Try
+  // again" would keep reattaching to it.
+  await failStalledRuns({ handoffId });
 
   const inFlightRunId = await findInFlightRun(handoffId);
 
