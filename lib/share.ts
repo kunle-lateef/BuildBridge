@@ -2,6 +2,7 @@ import type { ShareLink } from '@prisma/client';
 
 import { db } from '@/lib/db';
 import { getGapAnswers } from '@/lib/gapAnswers';
+import { readScreenSize, type ScreenSize } from '@/lib/screen-thumbnail';
 import { buildScreenPins, type ScreenPin } from '@/lib/screenPins';
 import { createSignedReadUrl } from '@/lib/storage';
 import { generateSecureToken, hashSecureToken } from '@/lib/tokens';
@@ -70,6 +71,8 @@ export type DeveloperHandoffProjection = {
     id: string;
     name: string;
     imageUrl: string;
+    /** Pixel size, for a thumbnail in the screen's own shape; null if unknown. */
+    size?: ScreenSize | null;
     analysisStatus: ScreenAnalysisStatus;
     /** See lib/screenPins.ts — same pin data the designer review page shows, derived from already-persisted regions. */
     pins: ScreenPin[];
@@ -218,6 +221,7 @@ export async function buildDeveloperProjection(handoffId: string): Promise<Devel
       id: screen.id,
       name: screen.name,
       imageUrl: await createSignedReadUrl(screen.asset.storageReference),
+      size: readScreenSize(screen.dimensions),
       analysisStatus: screen.analysisStatus,
       pins: pinsByScreen.get(screen.id) ?? [],
     })),

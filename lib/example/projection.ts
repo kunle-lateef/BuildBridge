@@ -26,6 +26,8 @@ export function buildExampleProjection(): DeveloperHandoffProjection {
       id: screenId(screen.key),
       name: screen.name,
       imageUrl: exampleImageUrl(screen.file),
+      // Every image in public/example is 480 × 600.
+      size: { width: 480, height: 600 },
       analysisStatus: 'Analyzed',
       pins: [],
     })),

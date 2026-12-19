@@ -2,18 +2,19 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { DeveloperFlagForm } from '@/components/handoff/DeveloperFlagForm';
-import { JumpTo } from '@/components/share/JumpTo';
-import { YourFlags } from '@/components/share/YourFlags';
 import { EdgeCasesSection } from '@/components/handoff/EdgeCasesSection';
 import { ImplementationNotesSection } from '@/components/handoff/ImplementationNotesSection';
 import { RecentUpdatesSection } from '@/components/handoff/RecentUpdatesSection';
 import { ResponsiveSection } from '@/components/handoff/ResponsiveSection';
 import { ScreenPinProvider } from '@/components/handoff/ScreenPinProvider';
 import { WhatsChangedBanner } from '@/components/handoff/WhatsChangedBanner';
+import { JumpTo } from '@/components/share/JumpTo';
 import { ShareComponentTable, type ShareRow } from '@/components/share/ShareComponentTable';
 import { ShareTopBar } from '@/components/share/ShareTopBar';
+import { YourFlags } from '@/components/share/YourFlags';
 import { buttonVariants } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
+import { thumbnailWidth } from '@/lib/screen-thumbnail';
 import type { DeveloperHandoffProjection } from '@/lib/share';
 
 type DeveloperViewProps = {
@@ -192,12 +193,18 @@ export function DeveloperView({ projection, shareToken, downloadHref, notice, is
                       : undefined;
                     return (
                       <li key={screen.id} className="flex shrink-0 items-center gap-2">
-                        <figure className="m-0 flex w-[160px] flex-col gap-2">
+                        {/* 120px tall in the screen's own shape (56–200px wide), at
+                            least 96px so names wrap between words (P3, Figma 05 — Share view). */}
+                        <figure
+                          className="m-0 flex flex-col items-start gap-2"
+                          style={{ width: Math.max(96, thumbnailWidth(screen.size, 120, 56, 200) ?? 160) }}
+                        >
                           {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
                           <img
                             src={screen.imageUrl}
                             alt={`${screen.name} screen`}
-                            className="h-[100px] w-full rounded-[8px] border border-[--color-border] bg-[--color-surface] object-cover object-top"
+                            style={{ width: thumbnailWidth(screen.size, 120, 56, 200) ?? 160 }}
+                            className="h-[120px] rounded-[8px] border border-[--color-border] bg-[--color-surface] object-cover object-top"
                           />
                           <figcaption className="text-[12px] leading-4 text-[--color-text-body]">{screen.name}</figcaption>
                         </figure>

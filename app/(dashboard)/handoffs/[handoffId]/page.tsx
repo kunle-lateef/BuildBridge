@@ -39,6 +39,7 @@ import { getLatestDecisions } from '@/lib/latestDecisions';
 import { explainReadiness, rankNextBestActions, SEVERITY_DEDUCTIONS } from '@/lib/readiness';
 import { buildReanalysisSummary } from '@/lib/reanalysis';
 import { computeReviewCounts } from '@/lib/review-counts';
+import { formatFileSize, readScreenSize } from '@/lib/screen-thumbnail';
 import { buildScreenPins } from '@/lib/screenPins';
 import { failStalledRuns, STALLED_ERROR_CODE } from '@/lib/stalled-runs';
 import { createSignedReadUrl } from '@/lib/storage';
@@ -602,13 +603,13 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
             <DraftScreenList
               handoffId={handoff.id}
               screens={screenThumbnails.map(({ screen, imageUrl }) => {
-                const dims = screen.dimensions as { width?: number | null; height?: number | null } | null;
-                const size = `${(screen.asset.size / (1024 * 1024)).toFixed(1)}MB`;
+                const size = readScreenSize(screen.dimensions);
                 return {
                   id: screen.id,
                   name: screen.asset.filename,
                   imageUrl,
-                  meta: dims?.width && dims.height ? `${dims.width} × ${dims.height} · ${size}` : size,
+                  size,
+                  meta: [size && `${size.width} × ${size.height}`, formatFileSize(screen.asset.size)].filter(Boolean).join(' · '),
                 };
               })}
             />
