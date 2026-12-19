@@ -335,6 +335,14 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
   const imageByScreenId = new Map(screenThumbnails.map(({ screen, imageUrl }) => [screen.id, imageUrl]));
   const isDecidedStatus = (status: string) => status === 'Confirmed' || status === 'Modified';
   const openGapsBySeverity = issues.filter(isOpenIssue).sort((a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9));
+  // Only a gap the flag is itself about. Sharing a component isn't
+  // enough: a reply about height must never answer a contrast gap.
+  const openGapForFlag = (flag: { findingType: string | null; findingReference: string | null }) =>
+    flag.findingType === 'HandoffIssue' ? openGapsBySeverity.find((issue) => issue.id === flag.findingReference) : undefined;
+  const relatedGapForFlag = (flag: { findingType: string | null; findingReference: string | null }) => {
+    const gap = openGapForFlag(flag);
+    return gap ? { id: gap.id, title: gap.title } : null;
+  };
   const findingNow = (findingType: string | null, reference: string | null): string | null => {
     if (findingType === 'Specification') {
       const spec = allSpecifications.find((candidate) => candidate.id === reference);
@@ -378,10 +386,7 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
     ...developerFlags
       .filter((flag) => flag.status === 'Open')
       .map((flag): TriageItem => {
-        // Only a gap the flag is itself about. Sharing a component isn't
-        // enough: a reply about height must never answer a contrast gap.
-        const relatedGap =
-          flag.findingType === 'HandoffIssue' ? openGapsBySeverity.find((issue) => issue.id === flag.findingReference) : undefined;
+        const relatedGap = openGapForFlag(flag);
         return {
           kind: 'flag',
           id: flag.id,
@@ -949,7 +954,7 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
 
         {tab === 'feedback' && (
           <section className="flex flex-col gap-4">
-            <TabIntro>Questions and mismatches developers flagged on the share link. They see the status you set.</TabIntro>
+            <TabIntro>Questions and mismatches developers flagged on the share link. They see the status you set and any reply.</TabIntro>
             {developerFlags.length > 0 ? (
               <DeveloperFlagPanel
                 flags={developerFlags.map((flag): DeveloperFlagItem => ({
@@ -961,6 +966,7 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
                   createdAt: flag.createdAt.toISOString(),
                   target: findingLabel(flag.findingType, flag.findingReference),
                   reply: flag.reply,
+                  relatedGap: relatedGapForFlag(flag),
                 }))}
               />
             ) : (
