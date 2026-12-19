@@ -23,7 +23,7 @@ export function ShareHandoffButton({
         Share handoff
       </Button>
       <Modal open={isOpen} onClose={() => setIsOpen(false)} title="Share handoff" className="max-w-lg">
-        <ShareLinkPanel {...props} />
+        <ShareLinkPanel {...props} onDone={() => setIsOpen(false)} />
       </Modal>
     </>
   );

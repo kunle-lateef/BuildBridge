@@ -202,7 +202,7 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
       // dates, never anything that could reconstruct or verify a token.
       db.shareLink.findMany({
         where: { handoffId },
-        select: { id: true, status: true, createdAt: true, expiresAt: true },
+        select: { id: true, status: true, createdAt: true, expiresAt: true, revokedAt: true },
         orderBy: { createdAt: 'desc' },
       }),
       // For the draft Analysis card's quota line.
@@ -431,6 +431,7 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
     status: link.status,
     createdAt: link.createdAt.toISOString(),
     expiresAt: link.expiresAt?.toISOString() ?? null,
+    revokedAt: link.revokedAt?.toISOString() ?? null,
   }));
 
   // Guided review (?guided=1): what the Review tab lists, in the order the
