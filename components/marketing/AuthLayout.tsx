@@ -1,19 +1,20 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { DeveloperPanel, ResetPanel, StepsPanel } from '@/components/marketing/AuthPanels';
+import { DeveloperPanel, StepsPanel } from '@/components/marketing/AuthPanels';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { ArrowLeft } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 
-/** Which message the right-hand panel carries. Every auth page has one. */
-export type AuthPanelKind = 'developer' | 'steps' | 'reset-request' | 'reset-new';
+/** Which message the right-hand panel carries. Forgot and reset password have none. */
+export type AuthPanelKind = 'developer' | 'steps';
 
 type AuthLayoutProps = {
   /** Shown as the form heading. Omit when the form renders its own (it changes after submit). */
   title?: string;
   description?: ReactNode;
-  panel: AuthPanelKind;
+  /** Omit for one centred column (forgot and reset password). */
+  panel?: AuthPanelKind;
   children: ReactNode;
 };
 
@@ -24,11 +25,13 @@ const BACK_LINK =
  * The shell every auth page uses (P1 proposal, `Redesign — 03 Auth`): two
  * equal halves, the form plain on white on the left, one dark panel on the
  * right whose message changes per page. Logo top left and "Back to home".
- * No marketing header or footer. Below lg the panel is hidden.
+ * No marketing header or footer. Below lg the panel is hidden. Without a
+ * panel (forgot and reset password, P2 proposal) the form is one centred
+ * column at every width: the form already states each step.
  */
 export function AuthLayout({ title, description, panel, children }: AuthLayoutProps) {
   return (
-    <div className='min-h-screen bg-white lg:grid lg:grid-cols-2'>
+    <div className={cn('min-h-screen bg-white', panel && 'lg:grid lg:grid-cols-2')}>
       <div className='flex min-h-screen flex-col px-5 py-6 sm:px-12 sm:py-8'>
         <header className='flex items-center justify-between gap-4'>
           <Link href='/' aria-label='BuildBridge home'>
@@ -49,8 +52,6 @@ export function AuthLayout({ title, description, panel, children }: AuthLayoutPr
 
       {panel === 'developer' && <DeveloperPanel />}
       {panel === 'steps' && <StepsPanel />}
-      {panel === 'reset-request' && <ResetPanel current={0} />}
-      {panel === 'reset-new' && <ResetPanel current={2} />}
     </div>
   );
 }

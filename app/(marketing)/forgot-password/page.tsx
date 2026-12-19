@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function ForgotPasswordPage() {
   return (
-    <AuthLayout panel="reset-request">
+    <AuthLayout>
       <ForgotPasswordForm />
     </AuthLayout>
   );

@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import { signIn } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { findUsableResetToken } from '@/lib/password-reset';
 import { hashSecureToken } from '@/lib/tokens';
 import type { ActionResult } from '@/lib/types';
 import { resetPasswordSchema } from '@/lib/validators/auth';
@@ -30,9 +31,9 @@ export async function resetPassword(
   const { token, password } = parsed.data;
   const tokenHash = hashSecureToken(token);
 
-  const record = await db.verificationToken.findUnique({ where: { token: tokenHash } });
+  const record = await findUsableResetToken(token);
 
-  if (!record || record.expires.getTime() < Date.now()) {
+  if (!record) {
     return {
       ok: false,
       error: { code: 'invalid_token', message: 'This reset link is invalid or has expired.' },
