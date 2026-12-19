@@ -7,12 +7,15 @@ import { deleteDraftScreen, reorderDraftScreens } from '@/app/(dashboard)/handof
 import { X } from '@/components/ui/icons';
 import { useToast } from '@/components/ui/ToastProvider';
 import { cn } from '@/lib/cn';
+import { type ScreenSize, thumbnailWidth } from '@/lib/screen-thumbnail';
 
 export type DraftScreen = {
   id: string;
   name: string;
   imageUrl: string;
-  /** "1440 × 1024 · 2.1MB" */
+  /** The screen's pixel size, for a thumbnail in its own shape. */
+  size: ScreenSize | null;
+  /** "1440 × 1024 · 19KB"; empty when nothing was recorded. */
   meta: string;
 };
 
@@ -97,14 +100,23 @@ export function DraftScreenList({ handoffId, screens }: { handoffId: string; scr
                 ))}
               </span>
             </button>
-            {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, not optimisable */}
-            <img src={screen.imageUrl} alt="" className="h-8 w-[52px] shrink-0 rounded-[4px] border border-[--color-border] object-cover object-top" />
+            {/* A 64px slot keeps the names lined up; the thumbnail inside is
+                40px tall in the screen's own shape (P3, Figma 04 — Handoff). */}
+            <span className="flex w-16 shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, not optimisable */}
+              <img
+                src={screen.imageUrl}
+                alt=""
+                style={{ width: thumbnailWidth(screen.size, 40, 20, 64) ?? 40 }}
+                className="h-10 rounded-[4px] border border-[--color-border] bg-white object-cover object-top"
+              />
+            </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-[14px] leading-5 text-[--color-text-primary]">
                 <span className="mr-1.5 text-[12px] text-[--color-text-secondary]">{index + 1}.</span>
                 {screen.name}
               </span>
-              <span className="text-[12px] leading-4 text-[--color-text-secondary]">{screen.meta}</span>
+              {screen.meta && <span className="text-[12px] leading-4 text-[--color-text-secondary]">{screen.meta}</span>}
             </span>
             <button
               type="button"
