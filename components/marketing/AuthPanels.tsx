@@ -20,14 +20,6 @@ const SIGN_UP_STEPS: Step[] = [
   { title: 'Answer the gaps, share one link', body: 'Once no critical gap is open, your developer gets one link to it.' },
 ];
 
-// Facts the reset flow already states: the email's subject line, the
-// 1-hour link and what saving a new password does to other sessions.
-const RESET_STEPS: Step[] = [
-  { title: 'Enter your email', body: 'We send the reset link there.' },
-  { title: 'Open the link', body: 'Look for “Reset your BuildBridge password”. It works for 1 hour.' },
-  { title: 'Choose a new password', body: 'Saving it signs you in here and signs you out everywhere else.' },
-];
-
 const FREE_PLAN = [
   `${FREE_ANALYSES_PER_MONTH} analyses a month (unchanged re-runs don’t count)`,
   `${ACTIVE_HANDOFF_CAP.Free} active handoffs at a time`,
@@ -129,20 +121,6 @@ export function StepsPanel() {
   );
 }
 
-/** Forgot / reset password: the three steps back in, with the current one marked. */
-export function ResetPanel({ current }: { current: 0 | 1 | 2 }) {
-  return (
-    <AuthPanel labelledBy="reset-steps">
-      <div className="flex flex-col gap-2.5">
-        <span className={EYEBROW}>Resetting your password</span>
-        <h2 id="reset-steps" className={PANEL_HEADING}>
-          Three steps back in
-        </h2>
-      </div>
-      <StepList steps={RESET_STEPS} current={current} />
-    </AuthPanel>
-  );
-}
 
 /** Sign in: for the developer who lands here by mistake. */
 export function DeveloperPanel() {
