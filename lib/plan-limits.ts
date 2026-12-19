@@ -77,3 +77,22 @@ export function summarizeUsage(
     activeCap: ACTIVE_HANDOFF_CAP[user.planTier],
   };
 }
+
+export type ActiveHandoffLimitNote = { text: string; isOver: boolean };
+
+/**
+ * The one line about the active-handoff limit, shared by Settings, the
+ * sidebar and the handoffs page (P3, Figma `06 — Settings`). Null under
+ * the limit. Over it (a plan change or an import; create, duplicate and
+ * unarchive all check the cap) it says how many to archive, since
+ * archiving one still leaves the count at or over the cap.
+ */
+export function activeHandoffLimitNote(activeCount: number, activeCap: number): ActiveHandoffLimitNote | null {
+  if (activeCount < activeCap) return null;
+  if (activeCount === activeCap) return { text: 'Archive one to start a new handoff.', isOver: false };
+  const over = activeCount - activeCap;
+  return {
+    text: `${over} more than your plan allows. Archive ${over + 1} to start a new handoff.`,
+    isOver: true,
+  };
+}

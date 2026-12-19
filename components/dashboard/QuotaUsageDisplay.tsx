@@ -1,4 +1,5 @@
 import { cn } from '@/lib/cn';
+import { activeHandoffLimitNote } from '@/lib/plan-limits';
 
 type QuotaUsageDisplayProps = {
   planLabel: string;
@@ -20,6 +21,7 @@ type QuotaUsageDisplayProps = {
 export function QuotaUsageDisplay({
   planLabel, resetsOn, used, quota, activeCount, activeCap, projectedOver, className,
 }: QuotaUsageDisplayProps) {
+  const limitNote = activeHandoffLimitNote(activeCount, activeCap);
   return (
     <div className={cn('flex flex-col gap-3 rounded-[8px] border border-[--color-border] bg-white p-4', className)}>
       <div className="flex items-baseline justify-between gap-2">
@@ -27,7 +29,18 @@ export function QuotaUsageDisplay({
         <span className="text-[12px] leading-4 text-[--color-text-secondary]">Resets {resetsOn}</span>
       </div>
       <Meter label="Analyses this month" value={used} max={quota} barClass={projectedOver !== null ? 'bg-[--color-warning]' : 'bg-[--color-primary]'} />
-      <Meter label="Active handoffs" value={activeCount} max={activeCap} barClass="bg-[--color-primary]" />
+      <Meter
+        label="Active handoffs"
+        value={activeCount}
+        max={activeCap}
+        barClass={limitNote?.isOver ? 'bg-[--color-warning]' : 'bg-[--color-primary]'}
+      />
+      {limitNote && (
+        <p className={cn('m-0 text-[12px] leading-4', limitNote.isOver ? 'text-[--color-warning]' : 'text-[--color-text-secondary]')}>
+          {limitNote.text}
+          {limitNote.isOver && ' Your other handoffs keep working.'}
+        </p>
+      )}
       {projectedOver !== null && (
         <p className="m-0 text-[12px] leading-4 text-[--color-error]">
           On pace for about {projectedOver} analyses this cycle, over your limit of {quota}.

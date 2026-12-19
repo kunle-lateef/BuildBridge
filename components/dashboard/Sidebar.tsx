@@ -9,6 +9,7 @@ import { SidebarNavLink } from '@/components/dashboard/SidebarNavLink';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { ArrowDown, LayoutGrid, LineChart, Settings as SettingsIcon, X } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
+import { activeHandoffLimitNote } from '@/lib/plan-limits';
 
 export type SidebarUsage = {
   used: number;
@@ -64,7 +65,7 @@ export function Sidebar({ userName, userEmail, signOutAction, handoffCount, usag
   }, [isAccountMenuOpen]);
 
   const usedPercent = usage.quota > 0 ? Math.min(100, Math.round((usage.used / usage.quota) * 100)) : 0;
-  const isAtCap = usage.activeCount >= usage.activeCap;
+  const limitNote = activeHandoffLimitNote(usage.activeCount, usage.activeCap);
 
   return (
     <>
@@ -142,11 +143,13 @@ export function Sidebar({ userName, userEmail, signOutAction, handoffCount, usag
             <span className="h-px bg-[--color-border]" />
             <div className="flex justify-between">
               <span className="text-[--color-text-secondary]">Active handoffs</span>
-              <span className="font-medium text-[--color-text-primary]">
+              <span className={cn('font-medium', limitNote?.isOver ? 'text-[--color-warning]' : 'text-[--color-text-primary]')}>
                 {usage.activeCount} of {usage.activeCap}
               </span>
             </div>
-            {isAtCap && <span className="text-[--color-text-secondary]">Archive one to start a new handoff.</span>}
+            {limitNote && (
+              <span className={limitNote.isOver ? 'text-[--color-warning]' : 'text-[--color-text-secondary]'}>{limitNote.text}</span>
+            )}
           </div>
         </div>
 

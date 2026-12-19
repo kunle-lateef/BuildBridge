@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { projectCycleUsage, summarizeUsage } from './plan-limits';
+import { activeHandoffLimitNote, projectCycleUsage, summarizeUsage } from './plan-limits';
 
 describe('projectCycleUsage', () => {
   it('projects linearly from the current pace — halfway through the cycle, doubles current usage', () => {
@@ -55,5 +55,23 @@ describe('summarizeUsage', () => {
     const summary = summarizeUsage(user, 1, new Date('2026-12-10T00:00:00Z'));
     expect(summary.used).toBe(0);
     expect(summary.projectedOver).toBeNull();
+  });
+});
+
+describe('activeHandoffLimitNote', () => {
+  it('says nothing under the limit', () => {
+    expect(activeHandoffLimitNote(2, 3)).toBeNull();
+  });
+
+  it('asks for one archive at the limit', () => {
+    expect(activeHandoffLimitNote(3, 3)).toEqual({ text: 'Archive one to start a new handoff.', isOver: false });
+  });
+
+  it('says how many to archive over the limit', () => {
+    expect(activeHandoffLimitNote(4, 3)).toEqual({
+      text: '1 more than your plan allows. Archive 2 to start a new handoff.',
+      isOver: true,
+    });
+    expect(activeHandoffLimitNote(6, 3)?.text).toBe('3 more than your plan allows. Archive 4 to start a new handoff.');
   });
 });
