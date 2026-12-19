@@ -6,6 +6,8 @@ import { db } from '@/lib/db';
 import { buildDeveloperProjection, resolveShareLink } from '@/lib/share';
 import { shareTokenSchema } from '@/lib/validators/share';
 
+const NOT_WORKING_TITLE = 'Link not working — BuildBridge';
+
 type SharePageProps = {
   params: Promise<{ token: string }>;
 };
@@ -14,14 +16,15 @@ export async function generateMetadata({ params }: SharePageProps): Promise<Meta
   const { token } = await params;
   const parsedToken = shareTokenSchema.safeParse(token);
 
+  // Matches ./not-found.tsx, which is what a failing token renders.
   if (!parsedToken.success) {
-    return { title: 'BuildBridge' };
+    return { title: NOT_WORKING_TITLE };
   }
 
   const shareLink = await resolveShareLink(parsedToken.data);
 
   if (!shareLink) {
-    return { title: 'BuildBridge' };
+    return { title: NOT_WORKING_TITLE };
   }
 
   const handoff = await db.handoff.findUnique({
@@ -35,7 +38,8 @@ export async function generateMetadata({ params }: SharePageProps): Promise<Meta
 /**
  * The developer's read-only view. Server-rendered from the token alone: the
  * person opening it may not have an account, so it never checks a session;
- * an invalid, expired or revoked token is a 404, never a partial page.
+ * an invalid, expired or revoked token is a 404 (./not-found.tsx), never a
+ * partial page.
  */
 export default async function SharePage({ params }: SharePageProps) {
   const { token } = await params;
