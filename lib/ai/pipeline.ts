@@ -37,10 +37,18 @@ export async function runAnalysisPipeline(analysisRunId: string): Promise<void> 
   const run = await db.analysisRun.findUniqueOrThrow({ where: { id: analysisRunId } });
   const { handoffId } = run;
 
-  await db.analysisRun.update({
-    where: { id: analysisRunId },
+  // Only a Queued run starts. A job picked up after lib/stalled-runs.ts
+  // already stopped its run (a drain delayed past 30 minutes) must not
+  // bring it back to life.
+  const { count: started } = await db.analysisRun.updateMany({
+    where: { id: analysisRunId, status: 'Queued' },
     data: { status: 'Processing', startedAt: new Date() },
   });
+
+  if (started === 0) {
+    logger.warn('pipeline.run_not_queued', { analysisRunId, status: run.status });
+    return;
+  }
 
   const failures: StageFailure[] = [];
   let anySuccess = false;
@@ -379,8 +387,10 @@ export async function runAnalysisPipeline(analysisRunId: string): Promise<void> 
 
   const finalStatus = !anySuccess ? 'Failed' : failures.length > 0 ? 'PartiallyCompleted' : 'Completed';
 
-  await db.analysisRun.update({
-    where: { id: analysisRunId },
+  // Filtered on Processing so a run lib/stalled-runs.ts stopped (and
+  // possibly refunded) while this was still going isn't overwritten.
+  const { count: finished } = await db.analysisRun.updateMany({
+    where: { id: analysisRunId, status: 'Processing' },
     data: {
       status: finalStatus,
       completedAt: new Date(),
@@ -388,6 +398,11 @@ export async function runAnalysisPipeline(analysisRunId: string): Promise<void> 
       modelIdentifier: currentModelIdentifierSummary(),
     },
   });
+
+  if (finished === 0) {
+    logger.warn('pipeline.run_already_stopped', { analysisRunId, status: finalStatus });
+    return;
+  }
 
   const [readiness, unreviewedCount] = await Promise.all([
     computeReadiness(handoffId),

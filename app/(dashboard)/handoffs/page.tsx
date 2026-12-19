@@ -16,6 +16,7 @@ import { db } from '@/lib/db';
 import { getPortfolioDrift } from '@/lib/drift';
 import { EXAMPLE } from '@/lib/example/fixture';
 import { summarizeUsage } from '@/lib/plan-limits';
+import { failStalledRuns } from '@/lib/stalled-runs';
 import { createSignedReadUrl } from '@/lib/storage';
 import type { HandoffStatus } from '@/lib/types';
 
@@ -58,6 +59,9 @@ export default async function HandoffsPage({ searchParams }: HandoffsPageProps) 
   if (!session?.user) {
     return null;
   }
+
+  // Stop lost analyses before listing, so none reads "Analyzing" for days.
+  await failStalledRuns({ ownerId: session.user.id });
 
   const statusFilter = TAB_STATUSES.find((tab) => tab.status === status)?.status ?? null;
   const orderBy = SORT_TO_ORDER_BY[sort ?? 'updated'] ?? SORT_TO_ORDER_BY.updated;

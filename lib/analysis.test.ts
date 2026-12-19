@@ -19,6 +19,9 @@ const mockEnqueueAnalysisRun = vi.fn();
 
 vi.mock('@/lib/db', () => ({ db: mockDb }));
 vi.mock('@/lib/queue', () => ({ enqueueAnalysisRun: mockEnqueueAnalysisRun }));
+// lib/stalled-runs.test.ts covers the sweep itself; here it only has to run first.
+const mockFailStalledRuns = vi.fn().mockResolvedValue(0);
+vi.mock('@/lib/stalled-runs', () => ({ failStalledRuns: mockFailStalledRuns }));
 
 const { startAnalysisRun } = await import('./analysis');
 
@@ -97,6 +100,19 @@ describe('startAnalysisRun', () => {
     expect(mockDb.user.findUniqueOrThrow).not.toHaveBeenCalled();
     expect(mockDb.$transaction).not.toHaveBeenCalled();
     expect(mockEnqueueAnalysisRun).not.toHaveBeenCalled();
+  });
+
+  it('stops stalled runs before looking for one in flight, so Try again never reattaches to a lost run', async () => {
+    mockDb.handoff.findUnique.mockResolvedValue({ id: HANDOFF_ID, ownerId: USER_ID });
+    mockDb.designAsset.count.mockResolvedValue(1);
+    mockDb.analysisRun.findFirst.mockResolvedValue({ id: 'in-flight-run' });
+
+    await startAnalysisRun(HANDOFF_ID, USER_ID);
+
+    expect(mockFailStalledRuns).toHaveBeenCalledWith({ handoffId: HANDOFF_ID });
+    expect(mockFailStalledRuns.mock.invocationCallOrder[0] ?? Infinity).toBeLessThan(
+      mockDb.analysisRun.findFirst.mock.invocationCallOrder[0] ?? 0,
+    );
   });
 
   it('reuses a prior run when every processed asset matches a checksum from the last successful run, and never touches quota or the queue', async () => {

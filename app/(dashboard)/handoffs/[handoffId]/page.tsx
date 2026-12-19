@@ -22,7 +22,6 @@ import { DeveloperFlagPanel, type DeveloperFlagItem } from '@/components/review/
 import { FindingsPanel, type PanelComponent, type PanelGap } from '@/components/review/FindingsPanel';
 import type { GuidedItem } from '@/components/review/GuidedReview';
 import { PhoneTriage, type TriageItem } from '@/components/review/PhoneTriage';
-import { cn } from '@/lib/cn';
 import { ResponsiveRuleList } from '@/components/review/ResponsiveRuleList';
 import { ReviewCanvas } from '@/components/review/ReviewCanvas';
 import { ReviewHeader, ReviewTabs, type ReviewTab } from '@/components/review/ReviewHeader';
@@ -33,6 +32,7 @@ import { ShareHandoffButton } from '@/components/review/ShareHandoffButton';
 import { buttonVariants } from '@/components/ui/Button';
 import { Clock } from '@/components/ui/icons';
 import { getAnalysisChangelog } from '@/lib/changelog';
+import { cn } from '@/lib/cn';
 import { db } from '@/lib/db';
 import { getGapAnswers } from '@/lib/gapAnswers';
 import { getLatestDecisions } from '@/lib/latestDecisions';
@@ -40,6 +40,7 @@ import { explainReadiness, rankNextBestActions, SEVERITY_DEDUCTIONS } from '@/li
 import { buildReanalysisSummary } from '@/lib/reanalysis';
 import { computeReviewCounts } from '@/lib/review-counts';
 import { buildScreenPins } from '@/lib/screenPins';
+import { failStalledRuns, STALLED_ERROR_CODE } from '@/lib/stalled-runs';
 import { createSignedReadUrl } from '@/lib/storage';
 import type { AnalysisRunStatus, ProvenanceType } from '@/lib/types';
 
@@ -63,6 +64,12 @@ function splitByProvenance(items: { provenance: ProvenanceType }[]) {
     inferred: items.filter((item) => item.provenance === 'Inferred').length,
     suggested: items.filter((item) => item.provenance === 'Suggested').length,
   };
+}
+
+/** "started 4 min ago" for the Analyzing line, so a long wait doesn't look frozen. */
+function startedAgo(startedAt: Date): string {
+  const minutes = Math.floor((Date.now() - startedAt.getTime()) / 60_000);
+  return minutes < 1 ? 'started just now' : `started ${minutes} min ago`;
 }
 
 function pluralize(count: number, noun: string): string {
@@ -157,10 +164,16 @@ async function buildStageProgress(handoffId: string, runStatus: AnalysisRunStatu
 export default async function HandoffDetailPage({ params, searchParams }: HandoffDetailPageProps) {
   const { handoffId } = await params;
   const { tab: tabParam, guided: guidedParam, view: viewParam } = (await searchParams) ?? {};
-  const handoff = await getOwnedHandoffOrNull(handoffId);
+  let handoff = await getOwnedHandoffOrNull(handoffId);
 
   if (!handoff) {
     notFound();
+  }
+
+  // A run whose job was lost is stopped here rather than polled forever
+  // (lib/stalled-runs.ts); re-read the handoff, whose status just changed.
+  if ((await failStalledRuns({ handoffId })) > 0) {
+    handoff = (await getOwnedHandoffOrNull(handoffId)) ?? notFound();
   }
 
   const [screens, latestRun, components, issues, unresolvedCriticalCount, shareLinks, owner] =
@@ -509,7 +522,9 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
   const analysisBlock = processedScreens.length > 0 && (
     <div className="flex flex-col gap-3">
       <StartAnalysisButton handoffId={handoff.id} />
-      {latestRun && stages && <AnalysisProgressPanel runStatus={latestRun.status} stages={stages} />}
+      {latestRun && stages && (
+        <AnalysisProgressPanel runStatus={latestRun.status} stages={stages} stalled={latestRun.errorCode === STALLED_ERROR_CODE} />
+      )}
     </div>
   );
 
@@ -621,6 +636,8 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
   if (phase === 'analyzing' || phase === 'failed') {
     const runningStage = stages?.find((stage) => stage.status === 'running');
     const runningIndex = stages ? stages.findIndex((stage) => stage.status === 'running') : -1;
+    const runStalled = latestRun?.errorCode === STALLED_ERROR_CODE;
+    const stoppedStage = stages?.find((stage) => stage.status === 'incomplete');
     return (
       <ScreenPinProvider>
         <div className="flex flex-col gap-5">
@@ -639,6 +656,7 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
                     <Clock aria-hidden="true" size={14} className="text-[--color-primary]" />
                     Analyzing {pluralize(processedScreens.length, 'screen')}
                     {runningStage && ` · ${runningStage.label} · stage ${runningIndex + 1} of ${stages?.length ?? 5}`}
+                    {latestRun && ` · ${startedAgo(latestRun.startedAt ?? latestRun.createdAt)}`}
                   </span>
                   <span className="text-[--color-text-secondary]">Readiness appears when analysis finishes.</span>
                 </p>
@@ -646,9 +664,16 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
             }
           />
           {phase === 'failed' && (
-            <RunBanner tone="error" title="Analysis failed" action={<StartAnalysisButton handoffId={handoff.id} label="Try again" />}>
-              None of the 5 stages finished, so there are no findings yet. Your {pluralize(processedScreens.length, 'screen')}{' '}
-              {processedScreens.length === 1 ? 'is' : 'are'} saved.
+            <RunBanner
+              tone="error"
+              title={runStalled ? 'Analysis stopped' : 'Analysis failed'}
+              action={<StartAnalysisButton handoffId={handoff.id} label="Try again" />}
+            >
+              {runStalled
+                ? `It stopped responding${stoppedStage ? ` during ${stoppedStage.label}` : ''}, so there are no findings yet. `
+                : 'None of the 5 stages finished, so there are no findings yet. '}
+              Your {pluralize(processedScreens.length, 'screen')} {processedScreens.length === 1 ? 'is' : 'are'} saved
+              {runStalled ? ', and this run didn’t use an analysis.' : '.'}
             </RunBanner>
           )}
           {phase === 'analyzing' && (
@@ -667,7 +692,7 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
           ) : (
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
               <ReviewCanvas screens={canvasScreens} />
-              {latestRun && stages && <AnalysisProgressPanel runStatus={latestRun.status} stages={stages} />}
+              {latestRun && stages && <AnalysisProgressPanel runStatus={latestRun.status} stages={stages} stalled={runStalled} />}
             </div>
           )}
         </div>

@@ -32,7 +32,7 @@ const mockTx = {
 };
 
 const mockDb = {
-  analysisRun: { findUniqueOrThrow: vi.fn(), update: vi.fn(), count: vi.fn().mockResolvedValue(0) },
+  analysisRun: { findUniqueOrThrow: vi.fn(), update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }), count: vi.fn().mockResolvedValue(0) },
   screen: { findMany: vi.fn(), update: vi.fn(), count: vi.fn() },
   component: { count: vi.fn().mockResolvedValue(0), findUniqueOrThrow: vi.fn(), findMany: vi.fn() },
   componentInstance: { findMany: vi.fn() },
@@ -111,8 +111,8 @@ describe('runAnalysisPipeline', () => {
 
     await runAnalysisPipeline('run-1');
 
-    expect(mockDb.analysisRun.update).toHaveBeenCalledWith({
-      where: { id: 'run-1' },
+    expect(mockDb.analysisRun.updateMany).toHaveBeenCalledWith({
+      where: { id: 'run-1', status: 'Processing' },
       data: {
         status: 'Completed',
         completedAt: expect.any(Date),
@@ -124,6 +124,29 @@ describe('runAnalysisPipeline', () => {
       where: { id: 'handoff-1' },
       data: { status: 'Ready', readinessScore: 80, readinessAlgorithmVersion: 1 },
     });
+  });
+
+  it('does nothing for a run that is no longer Queued, so a late job cannot revive a stopped run', async () => {
+    mockDb.analysisRun.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    await runAnalysisPipeline('run-1');
+
+    expect(mockDb.analysisRun.updateMany).toHaveBeenCalledWith({
+      where: { id: 'run-1', status: 'Queued' },
+      data: { status: 'Processing', startedAt: expect.any(Date) },
+    });
+    expect(mockCallStructured).not.toHaveBeenCalled();
+    expect(mockDb.handoff.update).not.toHaveBeenCalled();
+  });
+
+  it('leaves the run and handoff alone when the run was stopped as stalled while it was still going', async () => {
+    mockAllStagesSucceed();
+    mockDb.analysisRun.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+
+    await runAnalysisPipeline('run-1');
+
+    expect(mockDb.handoff.update).not.toHaveBeenCalled();
+    expect(mockEnqueueNotification).not.toHaveBeenCalled();
   });
 
   it('snapshots the full computeReadiness result onto the AnalysisRun row, since Handoff.readinessScore is overwritten on every run', async () => {
@@ -172,8 +195,8 @@ describe('runAnalysisPipeline', () => {
 
     await runAnalysisPipeline('run-1');
 
-    expect(mockDb.analysisRun.update).toHaveBeenCalledWith({
-      where: { id: 'run-1' },
+    expect(mockDb.analysisRun.updateMany).toHaveBeenCalledWith({
+      where: { id: 'run-1', status: 'Processing' },
       data: {
         status: 'PartiallyCompleted',
         completedAt: expect.any(Date),
@@ -198,8 +221,8 @@ describe('runAnalysisPipeline', () => {
 
     await runAnalysisPipeline('run-1');
 
-    expect(mockDb.analysisRun.update).toHaveBeenCalledWith({
-      where: { id: 'run-1' },
+    expect(mockDb.analysisRun.updateMany).toHaveBeenCalledWith({
+      where: { id: 'run-1', status: 'Processing' },
       data: {
         status: 'Failed',
         completedAt: expect.any(Date),
@@ -297,7 +320,7 @@ describe('runAnalysisPipeline', () => {
     );
     // A deterministic check succeeding shouldn't itself downgrade a fully
     // successful run to PartiallyCompleted.
-    expect(mockDb.analysisRun.update).toHaveBeenCalledWith(
+    expect(mockDb.analysisRun.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: 'Completed' }) }),
     );
   });
@@ -319,7 +342,7 @@ describe('runAnalysisPipeline', () => {
         expect.objectContaining({ category: 'VisualSpecifications', provenance: 'Detected' }),
       ]),
     );
-    expect(mockDb.analysisRun.update).toHaveBeenCalledWith(
+    expect(mockDb.analysisRun.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: 'Completed' }) }),
     );
   });
@@ -351,7 +374,7 @@ describe('runAnalysisPipeline', () => {
         expect.objectContaining({ category: 'Accessibility', provenance: 'Suggested' }),
       ]),
     );
-    expect(mockDb.analysisRun.update).toHaveBeenCalledWith(
+    expect(mockDb.analysisRun.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: 'Completed' }) }),
     );
   });
@@ -376,7 +399,7 @@ describe('runAnalysisPipeline', () => {
     // checkContrast catches the decode failure per-input (lib/accessibility.ts)
     // rather than throwing, so this never reaches the pipeline's own
     // recordFailure — the run still completes.
-    expect(mockDb.analysisRun.update).toHaveBeenCalledWith(
+    expect(mockDb.analysisRun.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: 'Completed' }) }),
     );
   });
@@ -395,7 +418,7 @@ describe('runAnalysisPipeline', () => {
 
     await expect(runAnalysisPipeline('run-1')).resolves.toBeUndefined();
 
-    expect(mockDb.analysisRun.update).toHaveBeenCalledWith(
+    expect(mockDb.analysisRun.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: 'Completed' }) }),
     );
   });
