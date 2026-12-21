@@ -1,4 +1,4 @@
-import { checkContrast, checkTouchTargets } from '@/lib/accessibility';
+import { checkTouchTargets } from '@/lib/accessibility';
 import { AiOutputError, callStructured, currentModelIdentifierSummary, type ImageInput } from '@/lib/ai/client';
 import {
   COMPONENT_DETECTION_SYSTEM_PROMPT,
@@ -272,55 +272,10 @@ export async function runAnalysisPipeline(analysisRunId: string): Promise<void> 
     recordFailure(failures, analysisRunId, 'accessibility_touch_targets', handoffId, error);
   }
 
-  try {
-    // Own query (rather than reusing stage 1's fetch above) so a sampling
-    // failure here can't take down the unrelated touch-target check — each
-    // deterministic check in this block is independent, matching the
-    // pattern the consistency check below also follows.
-    const instances = await db.componentInstance.findMany({
-      where: { component: { handoffId }, screen: { asset: { processingStatus: 'Processed' } } },
-      include: { component: true, screen: { include: { asset: true } } },
-    });
-
-    const instancesByScreen = new Map<string, typeof instances>();
-    for (const instance of instances) {
-      const list = instancesByScreen.get(instance.screenId) ?? [];
-      list.push(instance);
-      instancesByScreen.set(instance.screenId, list);
-    }
-
-    for (const screenInstances of instancesByScreen.values()) {
-      const [first] = screenInstances;
-      if (!first) continue;
-
-      // Decoded once per screen and reused across every component region on
-      // it, rather than re-fetching/re-decoding per component instance.
-      const imageBuffer = await getObjectBytes(first.screen.asset.storageReference);
-
-      const contrastInputs = screenInstances.flatMap((instance) => {
-        const region = instance.dimensions as { x: number; y: number; width: number; height: number } | null;
-        return region
-          ? [
-              {
-                componentName: instance.component.name,
-                componentType: instance.component.type,
-                screenName: instance.screen.name,
-                region,
-                imageBuffer,
-              },
-            ]
-          : [];
-      });
-
-      combinedFindings.push(...(await checkContrast(contrastInputs)));
-    }
-
-    if (instances.length > 0) {
-      anySuccess = true;
-    }
-  } catch (error) {
-    recordFailure(failures, analysisRunId, 'accessibility_contrast', handoffId, error);
-  }
+  // No color contrast check: sampling average colors from the screen image
+  // can't tell text from background, so it flagged backgrounds as ~1:1
+  // contrast failures and missed real ones. Decided 2026-12-21; bring one back
+  // only with a method that locates the text.
 
   try {
     // Excludes Rejected specs — a designer has already said that value is
