@@ -347,7 +347,7 @@ describe('runAnalysisPipeline', () => {
     );
   });
 
-  it('merges deterministic contrast findings with the AI gap-detection findings into the same reconciliation call', async () => {
+  it('does not flag color contrast from screen images', async () => {
     mockAllStagesSucceed();
     const uniformGrayImage = await sharp(Buffer.alloc(40 * 40 * 3, 128), { raw: { width: 40, height: 40, channels: 3 } })
       .png()
@@ -367,38 +367,10 @@ describe('runAnalysisPipeline', () => {
 
     await runAnalysisPipeline('run-1');
 
-    expect(mockPersistGapDetectionFindings).toHaveBeenCalledWith(
-      'handoff-1',
-      'run-1',
-      expect.arrayContaining([
-        expect.objectContaining({ category: 'Accessibility', provenance: 'Suggested' }),
-      ]),
-    );
-    expect(mockDb.analysisRun.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ status: 'Completed' }) }),
-    );
-  });
-
-  it('a malformed/undecodable screen image is skipped by the contrast check, not treated as a stage failure', async () => {
-    mockAllStagesSucceed();
-    mockGetObjectBytes.mockResolvedValue(Buffer.from('not-a-real-image'));
-    mockDb.componentInstance.findMany.mockResolvedValue([
-      {
-        screenId: 'screen-1',
-        dimensions: { x: 5, y: 5, width: 30, height: 30 },
-        component: { name: 'Ghost button', type: 'button' },
-        screen: {
-          name: 'Checkout',
-          asset: { storageReference: 'handoffs/handoff-1/asset-1.png', processingStatus: 'Processed' },
-        },
-      },
-    ]);
-
-    await runAnalysisPipeline('run-1');
-
-    // checkContrast catches the decode failure per-input (lib/accessibility.ts)
-    // rather than throwing, so this never reaches the pipeline's own
-    // recordFailure — the run still completes.
+    // A uniform image used to read as a 1:1 contrast failure; analysis no
+    // longer samples colors at all (decided 2026-12-21).
+    const findings = mockPersistGapDetectionFindings.mock.calls.flatMap((call) => call[2] as { title: string }[]);
+    expect(findings.some((finding) => /contrast/i.test(finding.title))).toBe(false);
     expect(mockDb.analysisRun.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: 'Completed' }) }),
     );
