@@ -13,6 +13,7 @@ import { SeverityBadge } from '@/components/ui/SeverityBadge';
 import { useToast } from '@/components/ui/ToastProvider';
 import { cn } from '@/lib/cn';
 import type { Region } from '@/lib/geometry';
+import { computerReviewCopy } from '@/lib/phone-review-copy';
 import { formatRelativeTime } from '@/lib/relativeTime';
 import type { IssueSeverity, ProvenanceType } from '@/lib/types';
 
@@ -60,6 +61,8 @@ type PhoneTriageProps = {
   findingCount: number;
   items: TriageItem[];
   valuesLeft: number;
+  /** Responsive rules left; reviewed on a computer, like values. */
+  responsiveLeft: number;
   /** Share (or the example's preview) as the secondary and the primary button. */
   shareSecondary: ReactNode;
   sharePrimary: ReactNode;
@@ -74,7 +77,7 @@ type PhoneTriageProps = {
  * state. Values aren't reviewed on phones: a card offers to email a link.
  */
 export function PhoneTriage(props: PhoneTriageProps) {
-  const { handoffId, name, menu, items, valuesLeft } = props;
+  const { handoffId, name, menu, items, valuesLeft, responsiveLeft } = props;
   const router = useRouter();
   // The queue is captured when the flow starts, so answered items keep their
   // place while the page refreshes underneath.
@@ -176,7 +179,9 @@ export function PhoneTriage(props: PhoneTriageProps) {
         </section>
       )}
 
-      {valuesLeft > 0 && <ValuesCard handoffId={handoffId} valuesLeft={valuesLeft} isDone={isCaughtUp} />}
+      {valuesLeft + responsiveLeft > 0 && (
+        <ValuesCard handoffId={handoffId} valuesLeft={valuesLeft} responsiveLeft={responsiveLeft} isDone={isCaughtUp} />
+      )}
 
       {/* Not in Figma: the full Review (canvas and findings) stays one tap away. */}
       <Link href={`/handoffs/${handoffId}?view=all`} className="text-center text-[14px] font-medium leading-5 text-[--color-primary] underline">
@@ -255,8 +260,20 @@ function StateCard({ readinessScore, criticalOpenCount, reviewedCount, findingCo
   );
 }
 
-function ValuesCard({ handoffId, valuesLeft, isDone }: { handoffId: string; valuesLeft: number; isDone: boolean }) {
+/** What the phone can't review (values and responsive rules), with a link to finish on a computer. */
+function ValuesCard({
+  handoffId,
+  valuesLeft,
+  responsiveLeft,
+  isDone,
+}: {
+  handoffId: string;
+  valuesLeft: number;
+  responsiveLeft: number;
+  isDone: boolean;
+}) {
   const { toast } = useToast();
+  const copy = computerReviewCopy(valuesLeft, responsiveLeft, isDone);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
 
   async function send() {
@@ -274,13 +291,9 @@ function ValuesCard({ handoffId, valuesLeft, isDone }: { handoffId: string; valu
   return (
     <div className="flex flex-col gap-1 rounded-[12px] bg-[--color-surface] px-4 py-4">
       <span className="text-[14px] font-medium leading-5 text-[--color-text-primary]">
-        {valuesLeft} {valuesLeft === 1 ? 'value' : 'values'} {isDone ? 'still to review' : 'to review'}
+        {copy?.title}
       </span>
-      <span className="text-[12px] leading-4 tracking-[0.2px] text-[--color-text-secondary]">
-        {isDone
-          ? 'They stay marked as not decided on the share link until you confirm them.'
-          : 'Confirming values is easier with the screen beside you. Pick this up on a computer.'}
-      </span>
+      <span className="text-[12px] leading-4 tracking-[0.2px] text-[--color-text-secondary]">{copy?.body}</span>
       <button
         type="button"
         onClick={() => void send()}
