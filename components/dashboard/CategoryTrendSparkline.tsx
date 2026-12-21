@@ -5,9 +5,9 @@ type CategoryTrendSparklineProps = {
 };
 
 /**
- * A quiet one-line trend for a category row (Figma `08 — Insights`, "Last
- * 10 analyses"): neutral ink, no fill, scaled to its own range so a small
- * change is still visible; the row's number carries the actual value.
+ * A quiet one-line trend for a category row (Figma `08 — Insights`, "Since <date>"):
+ * neutral ink, no fill, scaled to its own range so a small change is still
+ * visible. It ends at now, on the number beside it (lib/insights.ts).
  */
 export function CategoryTrendSparkline({ points, width = 96, height = 20 }: CategoryTrendSparklineProps) {
   if (points.length < 2) {
@@ -30,7 +30,7 @@ export function CategoryTrendSparkline({ points, width = 96, height = 20 }: Cate
       width={width}
       height={height}
       role="img"
-      aria-label={`From ${first.score}% to ${last.score}% over the last ${points.length} analyses`}
+      aria-label={`From ${first.score}% to ${last.score}% now`}
     >
       <path d={line} fill="none" stroke="var(--color-text-body)" strokeWidth={1.25} strokeLinecap="round" strokeLinejoin="round" />
     </svg>

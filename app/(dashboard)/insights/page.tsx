@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -9,7 +10,7 @@ import { SeverityBadge } from '@/components/ui/SeverityBadge';
 import { auth } from '@/lib/auth';
 import { cn } from '@/lib/cn';
 import { getPortfolioDrift } from '@/lib/drift';
-import { getPortfolioInsights } from '@/lib/insights';
+import { getPortfolioInsights, type InsightsTrendPoint } from '@/lib/insights';
 import { READINESS_CATEGORIES } from '@/lib/readiness';
 import { READINESS_CATEGORY_LABEL } from '@/lib/readinessLabels';
 import type { IssueSeverity } from '@/lib/types';
@@ -51,7 +52,7 @@ export default async function InsightsPage({ searchParams }: InsightsPageProps) 
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[28px] font-semibold leading-9 text-[--color-text-primary]">Insights</h1>
         <p className="m-0 text-[14px] leading-5 text-[--color-text-secondary]">
-          Readiness across your handoffs, by category, over your most recent analyses (up to 10).
+          Readiness across your analyzed handoffs, by category.
         </p>
       </div>
 
@@ -96,9 +97,7 @@ function EmptyCard({ icon, title, body }: { icon: React.ReactNode; title: string
 }
 
 function ReadinessTab({ insights }: { insights: Awaited<ReturnType<typeof getPortfolioInsights>> }) {
-  const hasAnalysis = READINESS_CATEGORIES.some((category) => insights.trend[category].length > 0);
-
-  if (insights.handoffCount === 0 || !hasAnalysis) {
+  if (insights.analyzedCount === 0) {
     return (
       <EmptyCard
         icon={<LineChart size={20} />}
@@ -112,23 +111,15 @@ function ReadinessTab({ insights }: { insights: Awaited<ReturnType<typeof getPor
     (a, b) => insights.categoryAverages[a] - insights.categoryAverages[b],
   );
 
-  // One portfolio-wide line, averaged across all six categories per run.
-  // Every category's series comes from the same recent-runs query in
-  // lib/insights.ts, so indexing them together is safe.
-  const runCount = Math.max(...READINESS_CATEGORIES.map((category) => insights.trend[category].length));
-  const overallTrend: TrendPoint[] = [];
-  for (let i = 0; i < runCount; i++) {
-    const pointsAtIndex = READINESS_CATEGORIES.map((category) => insights.trend[category][i]).filter(
-      (point): point is NonNullable<typeof point> => point !== undefined,
-    );
-    const first = pointsAtIndex[0];
-    if (!first) continue;
-    overallTrend.push({
-      analysisRunId: first.analysisRunId,
-      runDate: first.runDate.toString(),
-      score: Math.round(pointsAtIndex.reduce((sum, point) => sum + point.score, 0) / pointsAtIndex.length),
-    });
-  }
+  const toChartPoint = (point: InsightsTrendPoint): TrendPoint => ({ ...point, runDate: point.runDate.toISOString() });
+  const overallTrend = insights.overallTrend.map(toChartPoint);
+  const firstRun = insights.overallTrend.find((point) => !point.isNow);
+  const trendLabel = firstRun ? `Since ${format(firstRun.runDate, 'MMM d')}` : 'Today';
+  const notCounted = insights.handoffCount - insights.analyzedCount;
+  const countedLine =
+    notCounted > 0
+      ? `Across your ${insights.analyzedCount} analyzed ${insights.analyzedCount === 1 ? 'handoff' : 'handoffs'}; ${notCounted} not analyzed yet ${notCounted === 1 ? 'isn’t' : 'aren’t'} counted.`
+      : `Across your ${insights.analyzedCount} ${insights.analyzedCount === 1 ? 'handoff' : 'handoffs'}.`;
 
   const weakest = insights.weakestCategory;
   const weakestGaps = weakest ? insights.criticalOrHighCountByCategory[weakest.category] : 0;
@@ -144,7 +135,7 @@ function ReadinessTab({ insights }: { insights: Awaited<ReturnType<typeof getPor
           <p className="m-0 text-[14px] leading-5 text-[--color-text-secondary]">
             {weakestGaps > 0 &&
               `${weakestGaps} critical or high ${weakestGaps === 1 ? 'gap is' : 'gaps are'} open in this category. `}
-            It has the lowest average across your handoffs.
+            {countedLine}
           </p>
         </div>
       )}
@@ -152,7 +143,7 @@ function ReadinessTab({ insights }: { insights: Awaited<ReturnType<typeof getPor
       <section className="flex flex-col gap-4 rounded-[12px] border border-[--color-border] bg-white px-6 py-5">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="m-0 text-[14px] font-medium leading-5 text-[--color-text-primary]">Average readiness</h2>
-          <span className="text-[12px] leading-4 text-[--color-text-secondary]">Last {overallTrend.length} analyses</span>
+          <span className="text-[12px] leading-4 text-[--color-text-secondary]">{trendLabel}</span>
         </div>
         <PortfolioTrendChart points={overallTrend} />
       </section>
@@ -172,7 +163,7 @@ function ReadinessTab({ insights }: { insights: Awaited<ReturnType<typeof getPor
                 </span>
               </th>
               <th scope="col" className="px-3 py-3 text-right font-medium">Critical or high gaps</th>
-              <th scope="col" className="px-6 py-3 text-right font-medium">Last {overallTrend.length} analyses</th>
+              <th scope="col" className="px-6 py-3 text-right font-medium">{trendLabel}</th>
             </tr>
           </thead>
           <tbody>

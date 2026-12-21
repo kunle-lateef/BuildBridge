@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 
-export type TrendPoint = { analysisRunId: string; runDate: string; score: number };
+import { cn } from '@/lib/cn';
+
+/** One point per analysis, plus a last "now" point (lib/insights.ts). */
+export type TrendPoint = { key: string; runDate: string; score: number; handoffCount: number; isNow: boolean };
 
 type PortfolioTrendChartProps = {
   points: TrendPoint[];
@@ -10,11 +13,14 @@ type PortfolioTrendChartProps = {
 };
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const pointLabel = (point: TrendPoint | undefined) => (!point ? '' : point.isNow ? 'Now' : shortDate(point.runDate));
+const handoffs = (count: number) => `${count} ${count === 1 ? 'handoff' : 'handoffs'}`;
 
 /**
  * Figma `08 — Insights` "Average readiness": one thin primary line on a
- * 0–100% grid, the latest value labelled, and a hover crosshair with a
- * "<date> analysis" tooltip. Hand-rolled SVG; no charting library.
+ * 0–100% grid ending at "Now", the latest value labelled, and a hover
+ * crosshair with a "<date> · <n> handoffs" tooltip. Hand-rolled SVG; no
+ * charting library.
  */
 export function PortfolioTrendChart({ points, height = 200 }: PortfolioTrendChartProps) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
@@ -40,12 +46,12 @@ export function PortfolioTrendChart({ points, height = 200 }: PortfolioTrendChar
   const lastIndex = points.length - 1;
   const last = points[lastIndex] as TrendPoint;
   const hovered = hoverIndex !== null ? points[hoverIndex] : undefined;
-  // Up to four evenly spaced date labels, always including both ends. Runs
-  // on the same day share a label, so a date never shows twice.
+  // Up to four evenly spaced labels, always including both ends (the last is
+  // "Now"). Runs on the same day share a label, so a date never shows twice.
   const labelIndexes = [...new Set([0, Math.round(lastIndex / 3), Math.round((2 * lastIndex) / 3), lastIndex])].filter(
     (index, position, all) =>
       position === 0 ||
-      shortDate(points[index]?.runDate ?? '') !== shortDate(points[all[position - 1] as number]?.runDate ?? ''),
+      pointLabel(points[index]) !== pointLabel(points[all[position - 1] as number]),
   );
 
   return (
@@ -62,7 +68,7 @@ export function PortfolioTrendChart({ points, height = 200 }: PortfolioTrendChar
           width="100%"
           height={height}
           role="img"
-          aria-label={`Average readiness over the last ${points.length} analyses, now ${last.score}%`}
+          aria-label={`Average readiness since ${pointLabel(points[0])}, now ${last.score}% across ${handoffs(last.handoffCount)}`}
           onMouseLeave={() => setHoverIndex(null)}
           onMouseMove={(event) => {
             const rect = event.currentTarget.getBoundingClientRect();
@@ -98,7 +104,7 @@ export function PortfolioTrendChart({ points, height = 200 }: PortfolioTrendChar
             className="pointer-events-none absolute flex flex-col gap-0.5 rounded-[6px] border border-[--color-border] bg-white px-3 py-2 shadow-sm"
             style={{ left: `calc(${(toX(hoverIndex) / width) * 100}% + 10px)`, top: toY(hovered.score) + 8 }}
           >
-            <span className="whitespace-nowrap text-[12px] leading-4 text-[--color-text-secondary]">{shortDate(hovered.runDate)} analysis</span>
+            <span className="whitespace-nowrap text-[12px] leading-4 text-[--color-text-secondary]">{shortDate(hovered.runDate)} · {handoffs(hovered.handoffCount)}</span>
             <span className="text-[14px] font-semibold leading-5 text-[--color-text-primary]">{hovered.score}%</span>
           </div>
         )}
@@ -106,10 +112,13 @@ export function PortfolioTrendChart({ points, height = 200 }: PortfolioTrendChar
           {labelIndexes.map((index) => (
             <span
               key={index}
-              className="absolute -translate-x-1/2 whitespace-nowrap"
+              className={cn(
+                'absolute whitespace-nowrap',
+                index === lastIndex ? '-translate-x-full font-semibold text-[--color-text-primary]' : '-translate-x-1/2',
+              )}
               style={{ left: `${(toX(index) / width) * 100}%` }}
             >
-              {shortDate(points[index]?.runDate ?? '')}
+              {pointLabel(points[index])}
             </span>
           ))}
         </div>
