@@ -726,6 +726,7 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
             findingCount={reviewCounts.overall.total}
             items={triageItems}
             valuesLeft={reviewCounts.valuesToReview}
+            responsiveLeft={reviewCounts.responsiveToReview}
             shareSecondary={components.length > 0 ? shareOrPreview('secondary') : null}
             sharePrimary={components.length > 0 ? shareOrPreview('primary') : null}
           />
