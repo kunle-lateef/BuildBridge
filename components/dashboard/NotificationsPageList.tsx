@@ -39,7 +39,11 @@ export function NotificationsPageList({ notifications }: NotificationsPageListPr
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="m-0 text-[28px] font-semibold leading-9 text-[--color-text-primary]">Notifications</h1>
         <div className="flex flex-wrap items-center gap-4">
-          <Link href="/settings?tab=notifications" className="text-[14px] leading-5 text-[--color-text-body] underline">
+          {/* On phones each header control is a 44px tap target; the look doesn't change. */}
+          <Link
+            href="/settings?tab=notifications"
+            className="text-[14px] leading-5 text-[--color-text-body] underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
+          >
             Email settings
           </Link>
           <div role="group" aria-label="Show" className="flex rounded-[8px] bg-[--color-surface] p-0.5">
@@ -50,7 +54,7 @@ export function NotificationsPageList({ notifications }: NotificationsPageListPr
                 aria-pressed={filter === value}
                 onClick={() => setFilter(value)}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-[6px] px-3 py-1 text-[14px] leading-5',
+                  'flex items-center gap-1.5 rounded-[6px] px-3 py-1 text-[14px] leading-5 max-sm:min-h-10',
                   filter === value
                     ? 'bg-white font-medium text-[--color-text-primary] shadow-sm'
                     : 'text-[--color-text-secondary] hover:text-[--color-text-primary]',
@@ -62,7 +66,11 @@ export function NotificationsPageList({ notifications }: NotificationsPageListPr
             ))}
           </div>
           {unreadCount > 0 && (
-            <button type="button" onClick={() => void handleMarkAllRead()} className="text-[14px] leading-5 text-[--color-primary] underline">
+            <button
+              type="button"
+              onClick={() => void handleMarkAllRead()}
+              className="text-[14px] leading-5 text-[--color-primary] underline max-sm:min-h-11"
+            >
               Mark all read
             </button>
           )}

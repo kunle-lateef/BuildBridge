@@ -194,7 +194,7 @@ export function PhoneTriage(props: PhoneTriageProps) {
         ) : (
           <>
             <Button size="lg" className="flex-1" onClick={() => start()}>
-              Start with the {items[0]?.kind === 'gap' ? 'gap' : 'flag'}
+              {items.length === 1 ? `Answer the ${items[0]?.kind === 'gap' ? 'gap' : 'flag'}` : `Go through all ${items.length}`}
             </Button>
             {props.shareSecondary}
           </>
