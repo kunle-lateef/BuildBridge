@@ -1,12 +1,12 @@
 'use client';
 
-import Image from 'next/image';
 import { useEffect, useState } from 'react';
 
 import { ScreenPinOverlay } from '@/components/handoff/ScreenPinOverlay';
 import { useScreenPinRequestFor } from '@/components/handoff/ScreenPinProvider';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { ScreenThumbnailFill } from '@/components/ui/ScreenThumbnailImage';
 import { cn } from '@/lib/cn';
 import type { ScreenPin } from '@/lib/screenPins';
 import type { ScreenAnalysisStatus } from '@/lib/types';
@@ -60,7 +60,7 @@ export function ScreenThumbnail({ name, imageUrl, analysisStatus, order, meta, s
         aria-label={`View ${name} full size`}
         className="relative h-[180px] bg-[--color-surface] transition hover:brightness-[0.98]"
       >
-        <Image src={imageUrl} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-contain p-6" />
+        <ScreenThumbnailFill src={imageUrl} alt="" sizes="(min-width: 1024px) 25vw, 50vw" className="object-contain p-6" />
       </button>
       <div className="flex flex-col gap-1 px-4 py-3">
         <span className="flex items-baseline gap-1.5 text-[14px] leading-5 text-[--color-text-primary]">
@@ -75,7 +75,7 @@ export function ScreenThumbnail({ name, imageUrl, analysisStatus, order, meta, s
           {screenId ? (
             <ScreenPinOverlay screenId={screenId} name={name} imageUrl={imageUrl} pins={pins} />
           ) : (
-            <Image src={imageUrl} alt={`${name} screen, full size`} fill sizes="90vw" className="object-contain" />
+            <ScreenThumbnailFill src={imageUrl} alt={`${name} screen, full size`} sizes="90vw" className="object-contain" />
           )}
         </div>
         <Button type="button" variant="secondary" onClick={() => setIsExpanded(false)} className="self-end">

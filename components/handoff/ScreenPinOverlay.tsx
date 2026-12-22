@@ -7,6 +7,8 @@ import { useScreenPinRequestFor } from '@/components/handoff/ScreenPinProvider';
 import { useContainedImageRect } from '@/components/handoff/useContainedImageRect';
 import { Card } from '@/components/ui/Card';
 import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
+import { ScreenImageFailed } from '@/components/ui/ScreenImageFailed';
+import { useScreenImage } from '@/components/ui/useScreenImage';
 import { cn } from '@/lib/cn';
 import { regionToPinPercent } from '@/lib/geometry';
 import type { ScreenPin } from '@/lib/screenPins';
@@ -52,6 +54,7 @@ export function ScreenPinOverlay({ screenId, name, imageUrl, pins, focusKey }: S
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [clickedKey, setClickedKey] = useState<string | null>(null);
   const request = useScreenPinRequestFor(screenId);
+  const image = useScreenImage(imageUrl);
 
   useEffect(() => {
     if (request) {
@@ -66,9 +69,28 @@ export function ScreenPinOverlay({ screenId, name, imageUrl, pins, focusKey }: S
 
   return (
     <div ref={containerRef} className="relative h-full w-full">
-      <Image src={imageUrl} alt={`${name} screen, full size`} fill sizes="90vw" className="object-contain" onLoad={handleImageLoad} />
+      {image.status === 'ok' && (
+        <Image
+          ref={image.imgRef}
+          src={imageUrl}
+          alt={`${name} screen, full size`}
+          fill
+          sizes="90vw"
+          className="object-contain"
+          onLoad={handleImageLoad}
+          onError={image.onError}
+        />
+      )}
+      {image.status === 'failed' && (
+        <ScreenImageFailed
+          screenName={name}
+          hint="Its findings are still listed with the others."
+          onRetry={image.retry}
+          className="absolute inset-0"
+        />
+      )}
 
-      {containedRect && naturalSize && pins.length > 0 && (
+      {image.status === 'ok' && containedRect && naturalSize && pins.length > 0 && (
         <div className="absolute inset-0">
           {pins.map((pin) => {
             const { leftPercent, topPercent } = regionToPinPercent({
