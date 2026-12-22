@@ -1,7 +1,7 @@
-import Image from 'next/image';
 import Link from 'next/link';
 
 import { HandoffStatusBadge } from '@/components/ui/HandoffStatusBadge';
+import { ScreenThumbnailFill } from '@/components/ui/ScreenThumbnailImage';
 import type { HandoffStatus } from '@/lib/types';
 
 type HandoffGridProps = {
@@ -43,13 +43,7 @@ export function HandoffGrid({ handoffs, isFiltered }: HandoffGridProps) {
         >
           <div className="relative aspect-video overflow-hidden rounded-[--radius-sm] bg-[--color-surface]">
             {handoff.thumbnailUrl ? (
-              <Image
-                src={handoff.thumbnailUrl}
-                alt=""
-                fill
-                sizes="240px"
-                className="object-cover object-top"
-              />
+              <ScreenThumbnailFill src={handoff.thumbnailUrl} alt="" sizes="240px" className="object-cover object-top" />
             ) : (
               <div className="flex h-full items-center justify-center text-[--color-text-muted]">No screens yet</div>
             )}

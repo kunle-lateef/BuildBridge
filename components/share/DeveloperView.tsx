@@ -13,6 +13,7 @@ import { ShareComponentTable, type ShareRow } from '@/components/share/ShareComp
 import { ShareTopBar } from '@/components/share/ShareTopBar';
 import { YourFlags } from '@/components/share/YourFlags';
 import { buttonVariants } from '@/components/ui/Button';
+import { ScreenThumbnailImg } from '@/components/ui/ScreenThumbnailImage';
 import { cn } from '@/lib/cn';
 import { thumbnailWidth } from '@/lib/screen-thumbnail';
 import type { DeveloperHandoffProjection } from '@/lib/share';
@@ -199,8 +200,7 @@ export function DeveloperView({ projection, shareToken, downloadHref, notice, is
                           className="m-0 flex flex-col items-start gap-2"
                           style={{ width: Math.max(96, thumbnailWidth(screen.size, 120, 56, 200) ?? 160) }}
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-                          <img
+                          <ScreenThumbnailImg
                             src={screen.imageUrl}
                             alt={`${screen.name} screen`}
                             style={{ width: thumbnailWidth(screen.size, 120, 56, 200) ?? 160 }}

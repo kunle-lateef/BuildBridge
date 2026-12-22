@@ -9,8 +9,10 @@ import { RejectReasonPrompt } from '@/components/review/RejectReasonPrompt';
 import { Button } from '@/components/ui/Button';
 import { ArrowLeft, ChevronRight, Flag } from '@/components/ui/icons';
 import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
+import { ScreenImageFailed } from '@/components/ui/ScreenImageFailed';
 import { SeverityBadge } from '@/components/ui/SeverityBadge';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useScreenImage } from '@/components/ui/useScreenImage';
 import { cn } from '@/lib/cn';
 import type { Region } from '@/lib/geometry';
 import { computerReviewCopy } from '@/lib/phone-review-copy';
@@ -556,6 +558,7 @@ function FlagStep({ flag, onDone }: { flag: TriageFlag; onDone: (outcome: 'flag'
  */
 function ScreenCrop({ imageUrl, region, name }: { imageUrl: string; region: Region; name: string }) {
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
+  const image = useScreenImage(imageUrl);
   const HEIGHT = 140;
   const WIDTH = 326; // 358 card − 2×16 padding, at 390
 
@@ -566,15 +569,27 @@ function ScreenCrop({ imageUrl, region, name }: { imageUrl: string; region: Regi
   return (
     <div className="flex justify-center overflow-hidden rounded-[12px] border border-[--color-border] bg-[--color-surface] px-4">
       <div className="relative overflow-hidden" style={{ width: WIDTH, height: HEIGHT }}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, natural size needed */}
-        <img
-          src={imageUrl}
-          alt={`${name} screen, around the gap`}
-          onLoad={(event) => setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
-          className="absolute left-0 max-w-none bg-white"
-          style={{ width: WIDTH, top: -offset }}
-        />
-        {natural && (
+        {image.status === 'failed' && (
+          <ScreenImageFailed
+            screenName={name}
+            hint="You can still answer the gap below."
+            onRetry={image.retry}
+            className="absolute inset-0"
+          />
+        )}
+        {image.status === 'ok' && (
+          // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, natural size needed
+          <img
+            ref={image.imgRef}
+            src={imageUrl}
+            alt={`${name} screen, around the gap`}
+            onLoad={(event) => setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
+            onError={image.onError}
+            className="absolute left-0 max-w-none bg-white"
+            style={{ width: WIDTH, top: -offset }}
+          />
+        )}
+        {image.status === 'ok' && natural && (
           <span
             aria-hidden="true"
             className="absolute rounded-[6px] border-2 border-[--color-primary]"

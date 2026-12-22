@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { deleteDraftScreen, reorderDraftScreens } from '@/app/(dashboard)/handoffs/[handoffId]/actions';
 import { X } from '@/components/ui/icons';
+import { ScreenThumbnailImg } from '@/components/ui/ScreenThumbnailImage';
 import { useToast } from '@/components/ui/ToastProvider';
 import { cn } from '@/lib/cn';
 import { type ScreenSize, thumbnailWidth } from '@/lib/screen-thumbnail';
@@ -103,8 +104,7 @@ export function DraftScreenList({ handoffId, screens }: { handoffId: string; scr
             {/* A 64px slot keeps the names lined up; the thumbnail inside is
                 40px tall in the screen's own shape (P3, Figma 04 — Handoff). */}
             <span className="flex w-16 shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, not optimisable */}
-              <img
+              <ScreenThumbnailImg
                 src={screen.imageUrl}
                 alt=""
                 style={{ width: thumbnailWidth(screen.size, 40, 20, 64) ?? 40 }}
