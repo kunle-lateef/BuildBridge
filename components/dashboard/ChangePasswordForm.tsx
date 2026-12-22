@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { AlertCircle } from '@/components/ui/icons';
 import { Input } from '@/components/ui/Input';
 import { useFieldErrors } from '@/components/ui/useFieldErrors';
+import { useSubmitKeepingValues } from '@/components/ui/useSubmitKeepingValues';
 import type { ActionResult } from '@/lib/types';
 import { changePasswordSchema } from '@/lib/validators/settings';
 
@@ -24,10 +25,11 @@ const initialState: ActionResult<{ changed: true }> | null = null;
  */
 export function ChangePasswordForm({ action }: ChangePasswordFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const keepValuesOnSubmit = useSubmitKeepingValues(formAction);
   const { fieldProps } = useFieldErrors(changePasswordSchema);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} onSubmit={keepValuesOnSubmit} className="flex flex-col gap-4">
       <Input
         id="current-password"
         name="currentPassword"

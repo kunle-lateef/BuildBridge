@@ -9,6 +9,7 @@ import { AlertCircle } from '@/components/ui/icons';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { useFieldErrors } from '@/components/ui/useFieldErrors';
+import { useSubmitKeepingValues } from '@/components/ui/useSubmitKeepingValues';
 import type { ActionResult } from '@/lib/types';
 import { createHandoffSchema } from '@/lib/validators/handoff';
 
@@ -21,6 +22,7 @@ type CreateHandoffFormProps = {
 export function CreateHandoffForm({ onCancel }: CreateHandoffFormProps) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState(createHandoff, initialState);
+  const keepValuesOnSubmit = useSubmitKeepingValues(formAction);
   const { fieldProps } = useFieldErrors(createHandoffSchema);
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export function CreateHandoffForm({ onCancel }: CreateHandoffFormProps) {
   }, [state, router]);
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form action={formAction} onSubmit={keepValuesOnSubmit} className="flex flex-col gap-3">
       <Input
         id="handoff-name"
         name="name"
