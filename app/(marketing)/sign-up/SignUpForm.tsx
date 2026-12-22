@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { AlertCircle } from '@/components/ui/icons';
 import { Input } from '@/components/ui/Input';
 import { useFieldErrors } from '@/components/ui/useFieldErrors';
+import { useSubmitKeepingValues } from '@/components/ui/useSubmitKeepingValues';
 import type { ActionResult } from '@/lib/types';
 import { signUpSchema } from '@/lib/validators/auth';
 
@@ -27,6 +28,7 @@ const EMAIL_UNUSABLE = {
 export function SignUpForm() {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState(signUp, initialState);
+  const keepValuesOnSubmit = useSubmitKeepingValues(formAction);
   const { fieldProps } = useFieldErrors(signUpSchema);
   const [password, setPassword] = useState('');
   const [hasFocusedPassword, setHasFocusedPassword] = useState(false);
@@ -42,7 +44,7 @@ export function SignUpForm() {
   const isEmailUnusable = state && !state.ok && state.error.message === 'Could not create an account with that email.';
 
   return (
-    <form action={formAction} className="flex flex-col gap-5" noValidate>
+    <form action={formAction} onSubmit={keepValuesOnSubmit} className="flex flex-col gap-5" noValidate>
       {state && !state.ok && (
         <AuthNotice
           tone="error"

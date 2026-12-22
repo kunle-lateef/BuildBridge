@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { AlertCircle, Mail } from '@/components/ui/icons';
 import { Input } from '@/components/ui/Input';
 import { useFieldErrors } from '@/components/ui/useFieldErrors';
+import { useSubmitKeepingValues } from '@/components/ui/useSubmitKeepingValues';
 import type { ActionResult } from '@/lib/types';
 import { requestPasswordResetSchema } from '@/lib/validators/auth';
 
@@ -28,12 +29,13 @@ const backToSignIn = (
  */
 export function ForgotPasswordForm() {
   const [state, formAction, isPending] = useActionState(requestPasswordReset, initialState);
+  const keepValuesOnSubmit = useSubmitKeepingValues(formAction);
   const { fieldProps } = useFieldErrors(requestPasswordResetSchema);
   const [email, setEmail] = useState('');
 
   if (state?.ok) {
     return (
-      <form action={formAction} className="flex flex-col gap-5">
+      <form action={formAction} onSubmit={keepValuesOnSubmit} className="flex flex-col gap-5">
         <AuthHeading title="Check your email" />
         <AuthNotice tone="success" icon={<Mail aria-hidden="true" size={14} />}>
           If {email} has a BuildBridge account, a reset link is on its way. It expires in 1 hour.
@@ -53,7 +55,7 @@ export function ForgotPasswordForm() {
   const emailProps = fieldProps('email');
 
   return (
-    <form action={formAction} className="flex flex-col gap-5" noValidate>
+    <form action={formAction} onSubmit={keepValuesOnSubmit} className="flex flex-col gap-5" noValidate>
       <AuthHeading title="Reset your password" description="We’ll email you a link to set a new one." />
 
       {state && !state.ok && (

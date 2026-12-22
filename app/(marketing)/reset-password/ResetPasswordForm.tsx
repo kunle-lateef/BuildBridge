@@ -10,6 +10,7 @@ import { Button, buttonVariants } from '@/components/ui/Button';
 import { AlertCircle } from '@/components/ui/icons';
 import { Input } from '@/components/ui/Input';
 import { useFieldErrors } from '@/components/ui/useFieldErrors';
+import { useSubmitKeepingValues } from '@/components/ui/useSubmitKeepingValues';
 import type { ActionResult } from '@/lib/types';
 import { resetPasswordSchema } from '@/lib/validators/auth';
 
@@ -25,6 +26,7 @@ type ResetPasswordFormProps = {
 export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState(resetPassword, initialState);
+  const keepValuesOnSubmit = useSubmitKeepingValues(formAction);
   const { fieldProps } = useFieldErrors(resetPasswordSchema);
   const [password, setPassword] = useState('');
   const passwordFieldProps = fieldProps('password');
@@ -41,7 +43,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-5" noValidate>
+    <form action={formAction} onSubmit={keepValuesOnSubmit} className="flex flex-col gap-5" noValidate>
       <AuthHeading
         title="Set a new password"
         description="Saving your new password signs you in here and signs you out everywhere else."

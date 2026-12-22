@@ -8,6 +8,7 @@ import { AlertCircle } from '@/components/ui/icons';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useFieldErrors } from '@/components/ui/useFieldErrors';
+import { useSubmitKeepingValues } from '@/components/ui/useSubmitKeepingValues';
 import type { ActionResult } from '@/lib/types';
 import { updateProfileSchema } from '@/lib/validators/settings';
 
@@ -23,6 +24,7 @@ export function EditProfileForm({ initialName, email, action }: EditProfileFormP
   const router = useRouter();
   const { toast } = useToast();
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const keepValuesOnSubmit = useSubmitKeepingValues(formAction);
   const { fieldProps } = useFieldErrors(updateProfileSchema);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export function EditProfileForm({ initialName, email, action }: EditProfileFormP
   }, [state, toast, router]);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} onSubmit={keepValuesOnSubmit} className="flex flex-col gap-4">
       <Input
         // Remounts once the server value actually changes, so this
         // uncontrolled field's defaultValue picks up the saved name after
