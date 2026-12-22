@@ -9,7 +9,7 @@ import { RejectReasonPrompt } from '@/components/review/RejectReasonPrompt';
 import { Button } from '@/components/ui/Button';
 import { ArrowLeft, ChevronRight, Flag } from '@/components/ui/icons';
 import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
-import { ScreenImageFailed } from '@/components/ui/ScreenImageFailed';
+import { ScreenImageFailed, ScreenImageReloading } from '@/components/ui/ScreenImageFailed';
 import { SeverityBadge } from '@/components/ui/SeverityBadge';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useScreenImage } from '@/components/ui/useScreenImage';
@@ -569,6 +569,7 @@ function ScreenCrop({ imageUrl, region, name }: { imageUrl: string; region: Regi
   return (
     <div className="flex justify-center overflow-hidden rounded-[12px] border border-[--color-border] bg-[--color-surface] px-4">
       <div className="relative overflow-hidden" style={{ width: WIDTH, height: HEIGHT }}>
+        {image.status === 'refreshing' && <ScreenImageReloading className="absolute inset-0" />}
         {image.status === 'failed' && (
           <ScreenImageFailed
             screenName={name}

@@ -41,3 +41,13 @@ export function screenImageReducer(state: ScreenImageState, event: ScreenImageEv
       return state.status === 'refreshing' ? { ...state, status: 'failed' } : state;
   }
 }
+
+/**
+ * The screen's name for the "Couldn't load" message: a screen named after
+ * its upload keeps the file name, so drop a trailing image extension
+ * ("Cover phone.png" reads "Cover phone").
+ */
+export function screenNameForMessage(name: string): string {
+  const trimmed = name.replace(/\.(png|jpe?g|webp|gif)$/i, '').trim();
+  return trimmed || name;
+}

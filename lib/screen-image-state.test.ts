@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { initialScreenImageState, screenImageReducer, type ScreenImageState } from './screen-image-state';
+import { initialScreenImageState, screenImageReducer, screenNameForMessage, type ScreenImageState } from './screen-image-state';
 
 const start = initialScreenImageState('https://storage/a?sig=1');
 
@@ -42,5 +42,18 @@ describe('screenImageReducer', () => {
   it('ignores repeated errors while a refresh is under way', () => {
     const refreshing = screenImageReducer(start, { type: 'error' });
     expect(screenImageReducer(refreshing, { type: 'error' })).toBe(refreshing);
+  });
+});
+
+describe('screenNameForMessage', () => {
+  it('drops a trailing image extension', () => {
+    expect(screenNameForMessage('Cover V2 · Navy hero phone.png')).toBe('Cover V2 · Navy hero phone');
+    expect(screenNameForMessage('Checkout.JPEG')).toBe('Checkout');
+  });
+
+  it('keeps names without one, and a name that is only an extension', () => {
+    expect(screenNameForMessage('Checkout')).toBe('Checkout');
+    expect(screenNameForMessage('v1.2 pricing')).toBe('v1.2 pricing');
+    expect(screenNameForMessage('.png')).toBe('.png');
   });
 });

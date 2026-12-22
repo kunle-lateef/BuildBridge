@@ -7,7 +7,7 @@ import { useScreenPinRequestFor } from '@/components/handoff/ScreenPinProvider';
 import { useContainedImageRect } from '@/components/handoff/useContainedImageRect';
 import { Card } from '@/components/ui/Card';
 import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
-import { ScreenImageFailed } from '@/components/ui/ScreenImageFailed';
+import { ScreenImageFailed, ScreenImageReloading } from '@/components/ui/ScreenImageFailed';
 import { useScreenImage } from '@/components/ui/useScreenImage';
 import { cn } from '@/lib/cn';
 import { regionToPinPercent } from '@/lib/geometry';
@@ -81,10 +81,12 @@ export function ScreenPinOverlay({ screenId, name, imageUrl, pins, focusKey }: S
           onError={image.onError}
         />
       )}
+      {image.status === 'refreshing' && <ScreenImageReloading className="absolute inset-0" />}
       {image.status === 'failed' && (
         <ScreenImageFailed
           screenName={name}
-          hint="Its findings are still listed with the others."
+          // Pins are this screen's findings; with none there is nothing listed to point to.
+          hint={pins.length > 0 ? 'Its findings are still listed with the others.' : undefined}
           onRetry={image.retry}
           className="absolute inset-0"
         />
