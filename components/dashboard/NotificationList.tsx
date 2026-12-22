@@ -109,7 +109,7 @@ function Row({ notification, onItemClick }: { notification: NotificationItem; on
         </span>
         <span className="text-[14px] leading-5 text-[--color-text-body]">{notification.body}</span>
         {notification.handoffName && (
-          <span className="text-[12px] leading-4 text-[--color-primary] underline">{notification.handoffName}</span>
+          <span className="text-[12px] leading-4 text-[--color-text-secondary]">{notification.handoffName}</span>
         )}
       </span>
     </div>
