@@ -42,6 +42,8 @@ export function DeveloperView({ projection, shareToken, downloadHref, notice, is
   const openIssues = projection.issues.filter((issue) => issue.status === 'Open' || issue.status === 'InReview');
   const readiness = describeShareReadiness(projection);
   const screenNameById = new Map(projection.screens.map((screen) => [screen.id, screen.name]));
+  const screenNameOf = ({ pinScreenId }: { pinScreenId: string | null }) =>
+    pinScreenId ? (screenNameById.get(pinScreenId) ?? null) : null;
   const notesByComponent = new Map(
     projection.notes.filter((note) => note.componentId).map((note) => [note.componentId as string, note.content]),
   );
@@ -177,7 +179,11 @@ export function DeveloperView({ projection, shareToken, downloadHref, notice, is
                 .filter((item) => item.href !== '#overview')
                 .flatMap((item) =>
                   item.href === '#components'
-                    ? tables.map(({ component }) => ({ href: `#component-${component.id}`, label: `Components · ${component.name}` }))
+                    ? tables.map(({ component }) => ({
+                        href: `#component-${component.id}`,
+                        label: [component.name, screenNameOf(component)].filter(Boolean).join(' · '),
+                        group: item.label,
+                      }))
                     : [{ href: item.href, label: item.label }],
                 )}
             />
@@ -221,7 +227,17 @@ export function DeveloperView({ projection, shareToken, downloadHref, notice, is
 
             {tables.length > 0 && (
               <section id="components" className="flex scroll-mt-24 flex-col gap-8">
-                <h2 className="m-0 text-[20px] font-semibold leading-7 text-[--color-text-primary]">Components</h2>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="m-0 text-[20px] font-semibold leading-7 text-[--color-text-primary]">Components</h2>
+                  <a
+                    href="/#trust"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="relative text-[12px] leading-4 text-[--color-primary] underline before:absolute before:-inset-x-1 before:-inset-y-3.5 before:hidden before:content-[''] max-sm:before:block [@media(pointer:coarse)]:before:block"
+                  >
+                    What the labels mean
+                  </a>
+                </div>
                 {tables.map(({ component, rows }) => (
                   <ShareComponentTable
                     key={component.id}
@@ -229,7 +245,7 @@ export function DeveloperView({ projection, shareToken, downloadHref, notice, is
                     id={component.id}
                     name={component.name}
                     type={component.type}
-                    screenName={component.pinScreenId ? (screenNameById.get(component.pinScreenId) ?? null) : null}
+                    screenName={screenNameOf(component)}
                     note={notesByComponent.get(component.id) ?? null}
                     rows={rows}
                   />

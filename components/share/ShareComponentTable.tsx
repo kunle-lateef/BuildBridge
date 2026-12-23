@@ -49,17 +49,12 @@ export function ShareComponentTable({ shareToken, id, name, type, screenName, no
 
   return (
     <section id={`component-${id}`} className="flex scroll-mt-24 flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="m-0 flex items-baseline gap-2 text-[16px] font-semibold leading-6 text-[--color-text-primary]">
-          {name}
-          <span className="text-[12px] font-normal leading-4 text-[--color-text-secondary]">
-            {[type, screenName].filter(Boolean).join(' · ')}
-          </span>
-        </h3>
-        <a href="/#trust" target="_blank" rel="noreferrer" className="text-[12px] leading-4 text-[--color-primary] underline">
-          What the labels mean
-        </a>
-      </div>
+      <h3 className="m-0 flex items-baseline gap-2 text-[16px] font-semibold leading-6 text-[--color-text-primary]">
+        {name}
+        <span className="text-[12px] font-normal leading-4 text-[--color-text-secondary]">
+          {[type, screenName].filter(Boolean).join(' · ')}
+        </span>
+      </h3>
 
       {note && (
         <p className="m-0 flex items-start gap-2 rounded-[8px] bg-[--color-surface] px-3 py-2 text-[12px] leading-4 text-[--color-text-body]">
@@ -70,11 +65,12 @@ export function ShareComponentTable({ shareToken, id, name, type, screenName, no
         </p>
       )}
 
-      {/* Phones (Figma "Share view — Mobile 390"): each value is two lines, property and value, then its labels. */}
-      <div className="overflow-x-auto rounded-[8px] border border-[--color-border] bg-white">
+      {/* Phones (Figma "Share view — Mobile 390"): each value is two lines, property and value, then its labels.
+          No overflow clipping here: it would cut off the last row's ⋯ menu. Long values wrap instead. */}
+      <div className="rounded-[8px] border border-[--color-border] bg-white">
         <table className="w-full border-collapse text-[12px] leading-4 max-sm:block sm:min-w-[520px]">
           <thead className="max-sm:hidden">
-            <tr className="bg-[--color-background] text-left text-[--color-text-secondary]">
+            <tr className="text-left text-[--color-text-secondary] [&>th:first-child]:rounded-tl-[7px] [&>th:last-child]:rounded-tr-[7px] [&>th]:bg-[--color-background]">
               <th scope="col" className="px-3 py-2 font-medium">Property</th>
               <th scope="col" className="px-3 py-2 font-medium">Value</th>
               <th scope="col" className="px-3 py-2 font-medium">Source</th>
@@ -118,11 +114,11 @@ function Group({ label, rows, isDecided: decided, shareToken, componentName }: {
       ))}
       {hiddenOnPhone > 0 && (
         <tr className="block border-t border-[--color-border] sm:hidden">
-          <td className="block px-4 py-3">
+          <td className="block px-4 py-0">
             <button
               type="button"
               onClick={() => setIsExpanded(true)}
-              className="text-[14px] font-medium leading-5 text-[--color-primary] underline"
+              className="block min-h-11 text-[14px] font-medium leading-5 text-[--color-primary] underline"
             >
               Show {hiddenOnPhone} more
             </button>
@@ -190,7 +186,9 @@ function Row({ row, isMuted, shareToken, componentName, isHiddenOnPhone }: {
   return (
     <tr
       className={cn(
-        'group border-t border-[--color-border] hover:bg-[--color-background]',
+        'group border-t border-[--color-border] max-sm:hover:bg-[--color-background] sm:[&:hover>*]:bg-[--color-background]',
+        // The last row's hover follows the table's rounded corners.
+        'max-sm:[tbody:last-child>&:last-child]:rounded-b-[7px] sm:[tbody:last-child>&:last-child>:first-child]:rounded-bl-[7px] sm:[tbody:last-child>&:last-child>:last-child]:rounded-br-[7px]',
         // Phones: property | value | ⋯ on one line, the labels under the value.
         'max-sm:grid max-sm:grid-cols-[96px_minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-2 max-sm:px-4 max-sm:py-3',
         isHiddenOnPhone && 'max-sm:hidden',
@@ -199,7 +197,7 @@ function Row({ row, isMuted, shareToken, componentName, isHiddenOnPhone }: {
       <th scope="row" className={cn('px-3 py-2.5 text-left text-[14px] font-normal leading-5 max-sm:p-0', isMuted ? 'text-[--color-text-muted]' : 'text-[--color-text-secondary]')}>
         {row.property}
       </th>
-      <td className={cn('px-3 py-2.5 max-sm:min-w-0 max-sm:break-words max-sm:p-0', row.isMono ? 'font-mono text-[13px] leading-[18px]' : 'text-[14px] leading-5', isMuted ? 'text-[--color-text-muted]' : 'text-[--color-text-primary]')}>
+      <td className={cn('px-3 py-2.5 [overflow-wrap:anywhere] max-sm:min-w-0 max-sm:p-0', row.isMono ? 'font-mono text-[13px] leading-[18px]' : 'text-[14px] leading-5', isMuted ? 'text-[--color-text-muted]' : 'text-[--color-text-primary]')}>
         {row.value || '—'}
         {copied && <span className="ml-2 font-sans text-[12px] text-[--color-text-secondary]">Copied</span>}
       </td>
@@ -235,7 +233,13 @@ function Row({ row, isMuted, shareToken, componentName, isHiddenOnPhone }: {
           aria-haspopup="menu"
           aria-expanded={isMenuOpen}
           onClick={() => setIsMenuOpen((open) => !open)}
-          className="grid h-6 w-6 place-items-center rounded-[6px] text-[--color-text-secondary] opacity-0 hover:bg-[--color-surface] focus-visible:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100 max-sm:opacity-100"
+          className={cn(
+            'relative grid h-6 w-6 place-items-center rounded-[6px] text-[--color-text-secondary] opacity-0 hover:bg-[--color-surface] focus-visible:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100',
+            // Touch has no hover, so the button always shows there.
+            'max-sm:opacity-100 [@media(pointer:coarse)]:opacity-100',
+            // 44px to tap, reaching into the padding around it so the row keeps its height.
+            "before:absolute before:-bottom-2.5 before:-left-3 before:-right-2 before:-top-2.5 before:hidden before:content-[''] max-sm:before:block [@media(pointer:coarse)]:before:block",
+          )}
         >
           <MoreHorizontal aria-hidden="true" size={16} />
         </button>
@@ -255,7 +259,7 @@ function Row({ row, isMuted, shareToken, componentName, isHiddenOnPhone }: {
 
 function MenuItem({ icon, onClick, children }: { icon: React.ReactNode; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" role="menuitem" onClick={onClick} className="flex items-center gap-2 rounded-[6px] px-2 py-1.5 text-[--color-text-body] hover:bg-[--color-surface]">
+    <button type="button" role="menuitem" onClick={onClick} className="flex items-center gap-2 rounded-[6px] px-2 py-1.5 text-[--color-text-body] hover:bg-[--color-surface] max-sm:min-h-11 [@media(pointer:coarse)]:min-h-11">
       <span aria-hidden="true" className="text-[--color-text-secondary]">{icon}</span>
       {children}
     </button>
