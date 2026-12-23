@@ -84,7 +84,7 @@ export function EdgeCasesSection({ issues }: EdgeCasesSectionProps) {
         ))}
       </div>
       {hiddenOnPhone > 0 && (
-        <label className="cursor-pointer text-[14px] font-medium leading-5 text-[--color-primary] underline sm:hidden group-has-[:checked]/gaps:hidden">
+        <label className="-my-3 flex min-h-11 w-fit cursor-pointer items-center text-[14px] font-medium leading-5 text-[--color-primary] underline sm:hidden group-has-[:checked]/gaps:hidden">
           <input type="checkbox" className="sr-only" />
           Show {hiddenOnPhone} more {hiddenOnPhone === 1 ? 'gap' : 'gaps'}
         </label>
