@@ -24,8 +24,7 @@ export const metadata: Metadata = {
 };
 
 /** Figma `06 — Settings`: Account, Notifications and Security tabs, each a stack of labelled rows. */
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const { tab } = await searchParams;
+export default async function SettingsPage() {
   const session = await auth();
 
   if (!session?.user) {
@@ -45,17 +44,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     }),
   ]);
 
-  const archivedHandoffs = handoffs.filter((handoff) => handoff.status === 'Archived').length;
-  const activeHandoffs = handoffs.length - archivedHandoffs;
   // The example handoff never counts toward the active-handoff cap.
-  const usage = summarizeUsage(user, handoffs.filter((handoff) => handoff.status !== 'Archived' && !handoff.isExample).length);
+  const ownHandoffs = handoffs.filter((handoff) => !handoff.isExample);
+  const archivedHandoffs = ownHandoffs.filter((handoff) => handoff.status === 'Archived').length;
+  const activeHandoffs = ownHandoffs.length - archivedHandoffs;
+  const usage = summarizeUsage(user, activeHandoffs);
 
   return (
     <div className="flex flex-col gap-8">
       <h1 className="m-0 text-[28px] font-semibold leading-9 text-[--color-text-primary]">Settings</h1>
 
       <SettingsTabs
-        initialId={tab}
         tabs={[
           {
             id: 'account',
@@ -112,6 +111,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                     action={deleteAccount}
                     activeHandoffs={activeHandoffs}
                     archivedHandoffs={archivedHandoffs}
+                    hasExample={ownHandoffs.length < handoffs.length}
                     activeShareLinks={activeShareLinks}
                   />
                 </SettingsRow>

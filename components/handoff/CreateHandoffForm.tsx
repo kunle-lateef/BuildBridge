@@ -67,7 +67,7 @@ export function CreateHandoffForm({ onCancel }: CreateHandoffFormProps) {
           Cancel
         </Button>
         <Button type="submit" variant="cta" disabled={isPending}>
-          {isPending ? 'Creating…' : 'Create Handoff'}
+          {isPending ? 'Creating…' : 'Create handoff'}
         </Button>
       </div>
     </form>

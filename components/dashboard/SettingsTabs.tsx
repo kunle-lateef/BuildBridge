@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { type ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
 
@@ -12,14 +13,22 @@ type SettingsTab = {
 
 type SettingsTabsProps = {
   tabs: SettingsTab[];
-  /** The tab to open on, e.g. from `?tab=notifications`; unknown ids fall back to the first. */
-  initialId?: string;
 };
 
-/** Figma `06 — Settings` tabs: 14px labels, 24px apart, a primary underline on the active one. */
-export function SettingsTabs({ tabs, initialId }: SettingsTabsProps) {
-  const [activeId, setActiveId] = useState(tabs.some((tab) => tab.id === initialId) ? initialId : tabs[0]?.id);
-  const activeTab = tabs.find((tab) => tab.id === activeId);
+/**
+ * Figma `06 — Settings` tabs: 14px labels, 24px apart, a primary underline on the active one.
+ * The open tab lives in the address (`?tab=security`), so a refresh or a copied link keeps it;
+ * the first tab is plain `/settings`, and unknown ids fall back to it.
+ */
+export function SettingsTabs({ tabs }: SettingsTabsProps) {
+  const requestedId = useSearchParams().get('tab');
+  const activeTab = tabs.find((tab) => tab.id === requestedId) ?? tabs[0];
+  const activeId = activeTab?.id;
+
+  function openTab(id: string) {
+    // Replaces rather than pushes, so Back still leaves Settings in one press.
+    window.history.replaceState(null, '', id === tabs[0]?.id ? '/settings' : `/settings?tab=${id}`);
+  }
 
   return (
     <div className="flex flex-col">
@@ -34,9 +43,11 @@ export function SettingsTabs({ tabs, initialId }: SettingsTabsProps) {
               role="tab"
               aria-selected={isActive}
               aria-controls="settings-panel"
-              onClick={() => setActiveId(tab.id)}
+              onClick={() => openTab(tab.id)}
               className={cn(
                 '-mb-px border-b-2 pb-3 text-[14px] leading-5',
+                // Widens the tap area to 44px tall without moving the label or its underline.
+                'relative after:absolute after:-inset-x-2 after:-bottom-0.5 after:-top-2.5',
                 isActive
                   ? 'border-[--color-primary] font-medium text-[--color-text-primary]'
                   : 'border-transparent text-[--color-text-secondary] hover:text-[--color-text-primary]',
