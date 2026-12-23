@@ -47,7 +47,28 @@ describe('buildMarkdownExport', () => {
       ],
     });
 
-    expect(markdown).toContain('Not ready — 1 critical issue unresolved');
+    expect(markdown).toContain('**Readiness:** 82% (v1) — Not ready · 1 critical gap open · 0 of 1 finding reviewed');
+  });
+
+  it('never says Ready while findings are unreviewed, even with no critical gap', () => {
+    const markdown = buildMarkdownExport({
+      ...MINIMAL_PROJECTION,
+      responsiveRules: [
+        {
+          id: 'rule-1',
+          componentId: null,
+          screenName: 'Checkout',
+          viewportCategory: 'Mobile',
+          behavior: 'Stacks in one column.',
+          provenance: 'Inferred',
+          reviewStatus: 'Unreviewed',
+          isImplemented: false,
+          pinScreenId: null,
+        },
+      ],
+    });
+
+    expect(markdown).toContain('— Not ready · 0 of 1 finding reviewed by the designer');
   });
 
   it('omits a section entirely when its data is empty, matching the live page components', () => {

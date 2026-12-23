@@ -17,6 +17,7 @@ import { ScreenThumbnailImg } from '@/components/ui/ScreenThumbnailImage';
 import { cn } from '@/lib/cn';
 import { thumbnailWidth } from '@/lib/screen-thumbnail';
 import type { DeveloperHandoffProjection } from '@/lib/share';
+import { describeShareReadiness } from '@/lib/share-readiness';
 
 type DeveloperViewProps = {
   projection: DeveloperHandoffProjection;
@@ -39,7 +40,7 @@ const isDecided = (row: ShareRow) => row.reviewStatus === 'Confirmed' || row.rev
  */
 export function DeveloperView({ projection, shareToken, downloadHref, notice, isExample = false }: DeveloperViewProps) {
   const openIssues = projection.issues.filter((issue) => issue.status === 'Open' || issue.status === 'InReview');
-  const criticalOpen = openIssues.filter((issue) => issue.severity === 'Critical').length;
+  const readiness = describeShareReadiness(projection);
   const screenNameById = new Map(projection.screens.map((screen) => [screen.id, screen.name]));
   const notesByComponent = new Map(
     projection.notes.filter((note) => note.componentId).map((note) => [note.componentId as string, note.content]),
@@ -149,22 +150,20 @@ export function DeveloperView({ projection, shareToken, downloadHref, notice, is
                     <span className="text-[20px] font-semibold leading-7 text-[--color-text-primary]">{projection.readinessScore}%</span>
                     <span className="h-1 w-20 overflow-hidden rounded-full bg-[--color-surface]">
                       <span
-                        className={criticalOpen > 0 ? 'block h-full bg-[--color-warning]' : 'block h-full bg-[--color-success]'}
+                        className={readiness.isReady ? 'block h-full bg-[--color-success]' : 'block h-full bg-[--color-warning]'}
                         style={{ width: `${projection.readinessScore}%` }}
                       />
                     </span>
-                    {criticalOpen > 0 ? (
-                      <span className="font-medium text-[--color-error]">
-                        Not ready · {criticalOpen} critical {criticalOpen === 1 ? 'gap' : 'gaps'} open
+                    {/* One run of text, so when it wraps a separator ends the line instead of starting the next. */}
+                    <span className="min-w-[240px] flex-1 text-[--color-text-secondary]">
+                      <span className={cn('font-medium', readiness.isCritical ? 'text-[--color-error]' : 'text-[--color-text-primary]')}>
+                        {readiness.status}
                       </span>
-                    ) : (
-                      <span className="font-medium text-[--color-text-primary]">No critical gaps open</span>
-                    )}
-                    {decidedRows.length > 0 && (
-                      <span className="text-[--color-text-secondary]">
-                        · {implementedCount} of {decidedRows.length} decided values implemented
-                      </span>
-                    )}
+                      {readiness.detail && <>{'\u00a0· '}{readiness.detail}</>}
+                      {decidedRows.length > 0 && (
+                        <>{'\u00a0· '}{implementedCount} of {decidedRows.length} decided values implemented</>
+                      )}
+                    </span>
                   </div>
                   <p className="m-0 text-[12px] leading-4 text-[--color-text-secondary]">
                     Build what’s under Decided. Check with the designer before building anything under Not decided yet.
