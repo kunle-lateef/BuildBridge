@@ -1,4 +1,5 @@
 import type { DeveloperHandoffProjection } from '@/lib/share';
+import { describeShareReadiness } from '@/lib/share-readiness';
 import type { ComponentStateName } from '@/lib/types';
 
 // Same split the developer view used to make on the actual
@@ -60,13 +61,8 @@ function buildOverview(projection: DeveloperHandoffProjection): string {
   }
 
   if (projection.readinessScore !== null && projection.readinessAlgorithmVersion !== null) {
-    const unresolvedCritical = projection.issues.filter(
-      (issue) => issue.severity === 'Critical' && (issue.status === 'Open' || issue.status === 'InReview'),
-    ).length;
-    const gate =
-      unresolvedCritical > 0
-        ? `Not ready — ${unresolvedCritical} critical issue${unresolvedCritical === 1 ? '' : 's'} unresolved`
-        : 'Ready';
+    const { status, detail } = describeShareReadiness(projection);
+    const gate = detail ? `${status} · ${detail}` : status;
     lines.push(
       '',
       `**Readiness:** ${projection.readinessScore}% (v${projection.readinessAlgorithmVersion}) — ${gate}`,

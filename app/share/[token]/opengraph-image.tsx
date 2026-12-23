@@ -5,6 +5,7 @@ import { ImageResponse } from 'next/og';
 
 import { db } from '@/lib/db';
 import { resolveShareLink } from '@/lib/share';
+import { describeShareReadiness } from '@/lib/share-readiness';
 import { shareTokenSchema } from '@/lib/validators/share';
 
 export const alt = 'A read-only BuildBridge handoff';
@@ -18,7 +19,7 @@ const ERROR = '#B42424';
 /**
  * The card chat apps show when a share link is pasted (Figma `12 — Emails /
  * Share link preview`). It shows only what the share page itself shows
- * above the fold: name, readiness, open critical gaps. An invalid, expired
+ * above the fold: name, readiness, open critical gaps, reviewed count. An invalid, expired
  * or revoked token gets the plain logo card, never a partial handoff.
  */
 export default async function ShareLinkPreview({ params }: { params: Promise<{ token: string }> }) {
@@ -32,14 +33,23 @@ export default async function ShareLinkPreview({ params }: { params: Promise<{ t
 
   const parsed = shareTokenSchema.safeParse(token);
   const shareLink = parsed.success ? await resolveShareLink(parsed.data) : null;
-  const handoff = shareLink
-    ? await db.handoff.findUnique({ where: { id: shareLink.handoffId }, select: { name: true, readinessScore: true } })
-    : null;
-  const criticalOpen = shareLink
-    ? await db.handoffIssue.count({
-        where: { handoffId: shareLink.handoffId, severity: 'Critical', status: { in: ['Open', 'InReview'] } },
-      })
-    : 0;
+  const handoffId = shareLink?.handoffId;
+  const [handoff, components, responsiveRules, issues] = handoffId
+    ? await Promise.all([
+        db.handoff.findUnique({ where: { id: handoffId }, select: { name: true, readinessScore: true } }),
+        db.component.findMany({
+          where: { handoffId },
+          select: {
+            reviewStatus: true,
+            specifications: { select: { reviewStatus: true } },
+            states: { select: { reviewStatus: true } },
+          },
+        }),
+        db.responsiveRule.findMany({ where: { screen: { handoffId } }, select: { reviewStatus: true } }),
+        db.handoffIssue.findMany({ where: { handoffId }, select: { status: true, severity: true } }),
+      ])
+    : [null, [], [], []];
+  const readiness = describeShareReadiness({ components, responsiveRules, issues });
 
   return new ImageResponse(
     (
@@ -56,16 +66,17 @@ export default async function ShareLinkPreview({ params }: { params: Promise<{ t
               {handoff.name.length > 40 ? `${handoff.name.slice(0, 39)}…` : handoff.name}
             </div>
             {handoff.readinessScore !== null && (
-              <div style={{ display: 'flex', alignItems: 'center', marginTop: 28, fontSize: 30 }}>
+              <div style={{ display: 'flex', alignItems: 'center', marginTop: 28 }}>
                 <span style={{ fontSize: 44, fontWeight: 600, color: INK }}>{handoff.readinessScore}%</span>
                 <div style={{ display: 'flex', width: 240, height: 8, borderRadius: 999, background: '#F1F3F7', marginLeft: 24 }}>
                   <div style={{ width: `${handoff.readinessScore}%`, height: 8, borderRadius: 999, background: SECONDARY }} />
                 </div>
-                <span style={{ marginLeft: 24, color: criticalOpen > 0 ? ERROR : INK }}>
-                  {criticalOpen > 0
-                    ? `Not ready · ${criticalOpen} critical ${criticalOpen === 1 ? 'gap' : 'gaps'} open`
-                    : 'No critical gaps open'}
-                </span>
+              </div>
+            )}
+            {handoff.readinessScore !== null && (
+              <div style={{ display: 'flex', marginTop: 12, fontSize: 30, color: SECONDARY }}>
+                <span style={{ color: readiness.isCritical ? ERROR : INK }}>{readiness.status}</span>
+                {readiness.detail && <span style={{ marginLeft: 8 }}>{`· ${readiness.detail}`}</span>}
               </div>
             )}
           </div>
