@@ -5,16 +5,12 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { AlertCircle } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
+import { describeAccountLosses, type AccountContents } from '@/lib/account-losses';
 import type { ActionResult } from '@/lib/types';
 
-type DeleteAccountButtonProps = {
+type DeleteAccountButtonProps = AccountContents & {
   action: () => Promise<ActionResult<{ deleted: true }>>;
-  activeHandoffs: number;
-  archivedHandoffs: number;
-  activeShareLinks: number;
 };
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /**
  * The one action in the product with no undo and no scope limit. Figma
@@ -23,7 +19,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
  * many handoffs, how many live share links developers will lose), and the
  * safe choice, "Keep my account", comes first and takes focus.
  */
-export function DeleteAccountButton({ action, activeHandoffs, archivedHandoffs, activeShareLinks }: DeleteAccountButtonProps) {
+export function DeleteAccountButton({ action, ...contents }: DeleteAccountButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,12 +38,7 @@ export function DeleteAccountButton({ action, activeHandoffs, archivedHandoffs, 
     // client-side handling needed, this component unmounts via navigation.
   }
 
-  const losses = [
-    activeHandoffs > 0 && archivedHandoffs > 0 && `${activeHandoffs} active and ${archivedHandoffs} archived handoffs`,
-    activeHandoffs > 0 && archivedHandoffs === 0 && plural(activeHandoffs, 'active handoff'),
-    activeHandoffs === 0 && archivedHandoffs > 0 && plural(archivedHandoffs, 'archived handoff'),
-    activeShareLinks > 0 && `${plural(activeShareLinks, 'active share link')}`,
-  ].filter(Boolean) as string[];
+  const losses = describeAccountLosses(contents);
 
   return (
     <>
