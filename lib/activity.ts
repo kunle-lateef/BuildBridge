@@ -16,7 +16,8 @@ export type ActivityEvent =
   | { kind: 'DeveloperFlagReceived'; id: string; handoffId: string; handoffName: string; flagKind: DeveloperFlagKind; at: Date };
 
 export async function getRecentActivity(userId: string, limit = 20): Promise<ActivityEvent[]> {
-  const ownedHandoff = { ownerId: userId, status: { not: 'Archived' as const } };
+  // The example arrives with decisions already recorded, which aren't things the user did.
+  const ownedHandoff = { ownerId: userId, status: { not: 'Archived' as const }, isExample: false };
 
   const [runs, decisions, flags] = await Promise.all([
     db.analysisRun.findMany({

@@ -727,7 +727,20 @@ export default async function HandoffDetailPage({ params, searchParams }: Handof
             items={triageItems}
             valuesLeft={reviewCounts.valuesToReview}
             responsiveLeft={reviewCounts.responsiveToReview}
-            shareSecondary={components.length > 0 ? shareOrPreview('secondary') : null}
+            // Beside "Go through all N" there's no room for the full label (Figma "Phone triage — The example").
+            shareSecondary={
+              components.length === 0 ? null : handoff.isExample ? (
+                <Link
+                  key="share-secondary"
+                  href={`/handoffs/${handoff.id}/preview`}
+                  className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'shrink-0')}
+                >
+                  Developer view
+                </Link>
+              ) : (
+                shareOrPreview('secondary')
+              )
+            }
             sharePrimary={components.length > 0 ? shareOrPreview('primary') : null}
           />
         </div>

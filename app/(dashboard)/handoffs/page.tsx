@@ -12,8 +12,10 @@ import { GitCompare } from '@/components/ui/icons';
 import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
 import { getRecentActivity } from '@/lib/activity';
 import { auth } from '@/lib/auth';
+import { cn } from '@/lib/cn';
 import { db } from '@/lib/db';
 import { getPortfolioDrift } from '@/lib/drift';
+import { exampleReviewCounts } from '@/lib/example/counts';
 import { EXAMPLE } from '@/lib/example/fixture';
 import { activeHandoffLimitNote, summarizeUsage } from '@/lib/plan-limits';
 import { failStalledRuns } from '@/lib/stalled-runs';
@@ -49,7 +51,8 @@ type HandoffsPageProps = {
 /**
  * The Handoffs dashboard, as in Figma `03 — Dashboard`: a tabbed table with
  * recent activity below, and "Needs your attention" plus drift on the
- * right (first, below 1280px). A brand-new account sees "Get started" instead of the table.
+ * right (first, below 1280px). A brand-new account sees "Get started" instead of the table,
+ * with no empty boxes around it.
  * Filter, sort, search and view live in the URL.
  */
 export default async function HandoffsPage({ searchParams }: HandoffsPageProps) {
@@ -68,6 +71,8 @@ export default async function HandoffsPage({ searchParams }: HandoffsPageProps) 
   const searchQuery = q?.trim();
   const isGridView = view === 'grid';
   const ownedNotArchived = { ownerId: session.user.id, status: { not: 'Archived' as const } };
+  // The example's gaps are made up, so they never count as something that needs the user.
+  const ownWork = { ...ownedNotArchived, isExample: false };
 
   const [handoffs, statusCounts, criticalIssues, openFlags, activity, drift] = await Promise.all([
     db.handoff.findMany({
@@ -88,13 +93,13 @@ export default async function HandoffsPage({ searchParams }: HandoffsPageProps) 
     }),
     db.handoff.groupBy({ by: ['status'], where: { ownerId: session.user.id }, _count: true }),
     db.handoffIssue.findMany({
-      where: { handoff: ownedNotArchived, severity: 'Critical', status: { in: ['Open', 'InReview'] } },
+      where: { handoff: ownWork, severity: 'Critical', status: { in: ['Open', 'InReview'] } },
       select: { id: true, title: true, createdAt: true, handoff: { select: { id: true, name: true } } },
       orderBy: { createdAt: 'desc' },
       take: ATTENTION_QUEUE_LIMIT,
     }),
     db.developerFlag.findMany({
-      where: { handoff: ownedNotArchived, status: 'Open' },
+      where: { handoff: ownWork, status: 'Open' },
       select: { id: true, kind: true, message: true, createdAt: true, handoff: { select: { id: true, name: true } } },
       orderBy: { createdAt: 'desc' },
       take: ATTENTION_QUEUE_LIMIT,
@@ -110,12 +115,12 @@ export default async function HandoffsPage({ searchParams }: HandoffsPageProps) 
       where: { id: session.user.id },
       select: { planTier: true, analysisQuota: true, analysisUsageCount: true, billingCycleStart: true },
     }),
-    db.handoff.count({ where: { ...ownedNotArchived, isExample: false } }),
+    db.handoff.count({ where: ownWork }),
     // "→ Makes it ready" goes on a handoff's last open critical gap (readiness
     // formula v1: an open critical gap blocks sharing), as in the findings panel.
     db.handoffIssue.groupBy({
       by: ['handoffId'],
-      where: { handoff: ownedNotArchived, severity: 'Critical', status: { in: ['Open', 'InReview'] } },
+      where: { handoff: ownWork, severity: 'Critical', status: { in: ['Open', 'InReview'] } },
       _count: true,
     }),
   ]);
@@ -159,6 +164,11 @@ export default async function HandoffsPage({ searchParams }: HandoffsPageProps) 
 
   const driftHandoffCount = new Set(drift.map((finding) => finding.handoffId)).size;
   const isFirstRun = totalCount === 0;
+  // With no handoffs of their own yet, an empty "Needs your attention" or "Recent activity" says nothing useful.
+  const hasOwnHandoffs = activeHandoffCount > 0;
+  const showAttention = attentionItems.length > 0 || hasOwnHandoffs;
+  const showActivity = activity.length > 0 || hasOwnHandoffs;
+  const showRail = showAttention || driftHandoffCount > 0;
 
   // Thumbnails are only signed when the grid view is actually rendered.
   const gridHandoffs = isGridView
@@ -197,7 +207,7 @@ export default async function HandoffsPage({ searchParams }: HandoffsPageProps) 
         {!isFirstRun && <CreateHandoffButton />}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className={cn('grid grid-cols-1 gap-6', showRail && 'xl:grid-cols-[minmax(0,1fr)_320px]')}>
         <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
           {isFirstRun ? (
             <GetStarted />
@@ -233,29 +243,33 @@ export default async function HandoffsPage({ searchParams }: HandoffsPageProps) 
             </section>
           )}
           {/* Phones leave the activity feed out (Figma "Handoffs — Mobile 390"). */}
-          <div className="hidden sm:block">
-            <ActivityFeed events={activity} />
-          </div>
+          {showActivity && (
+            <div className="hidden sm:block">
+              <ActivityFeed events={activity} />
+            </div>
+          )}
           <UsageCard usage={usage} />
         </div>
 
         {/* Below 1280px the page is one column: what needs attention comes first, as on phones. */}
-        <div className="flex flex-col gap-6 max-xl:order-first">
-          <AttentionQueue items={attentionItems} />
-          {driftHandoffCount > 0 && (
-            <div className="flex gap-3 rounded-[12px] border border-[--color-border] bg-white px-4 py-3">
-              <GitCompare aria-hidden="true" size={14} className="mt-[3px] shrink-0 text-[--color-text-secondary]" />
-              <div className="flex flex-col gap-0.5 text-[14px] leading-5">
-                <span className="text-[--color-text-body]">
-                  {driftHandoffCount} {driftHandoffCount === 1 ? 'handoff differs' : 'handoffs differ'} from your others
-                </span>
-                <Link href="/insights?tab=drift" className="font-medium text-[--color-primary] underline">
-                  View drift
-                </Link>
+        {showRail && (
+          <div className="flex flex-col gap-6 max-xl:order-first">
+            {showAttention && <AttentionQueue items={attentionItems} />}
+            {driftHandoffCount > 0 && (
+              <div className="flex gap-3 rounded-[12px] border border-[--color-border] bg-white px-4 py-3">
+                <GitCompare aria-hidden="true" size={14} className="mt-[3px] shrink-0 text-[--color-text-secondary]" />
+                <div className="flex flex-col gap-0.5 text-[14px] leading-5">
+                  <span className="text-[--color-text-body]">
+                    {driftHandoffCount} {driftHandoffCount === 1 ? 'handoff differs' : 'handoffs differ'} from your others
+                  </span>
+                  <Link href="/insights?tab=drift" className="font-medium text-[--color-primary] underline">
+                    View drift
+                  </Link>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -296,10 +310,6 @@ const FIRST_STEPS =['Name it after the feature or flow', 'Upload the finished sc
  * fixture itself, so the card can't promise more than it opens.
  */
 function GetStarted() {
-  const findingCount = EXAMPLE.components.reduce(
-    (sum, component) => sum + 1 + component.specifications.length + component.states.length,
-    EXAMPLE.responsiveRules.length,
-  );
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
@@ -313,13 +323,13 @@ function GetStarted() {
         </span>
         <span className="text-[16px] font-semibold leading-6 text-[--color-text-primary]">Try it on an example</span>
         <p className="m-0 text-[14px] leading-5 text-[--color-text-body]">
-          A real checkout handoff, already analysed. Confirm a value, correct one, answer a gap, then see exactly what the developer gets.
+          A sample checkout handoff with made-up data, already analysed. Confirm a value, correct one, answer a gap, then see exactly what the developer gets.
         </p>
         <div className="flex flex-col gap-2 rounded-[8px] border border-[--color-border] bg-[--color-background] px-3 py-3">
           <span className="flex flex-wrap items-baseline gap-2">
             <span className="text-[14px] font-medium leading-5 text-[--color-text-primary]">{EXAMPLE.name}</span>
             <span className="text-[12px] leading-4 text-[--color-text-secondary]">
-              {EXAMPLE.screens.length} screens · {findingCount} findings
+              {EXAMPLE.screens.length} screens · {exampleReviewCounts.overall.total} findings
             </span>
           </span>
           <span className="flex flex-wrap gap-2">
