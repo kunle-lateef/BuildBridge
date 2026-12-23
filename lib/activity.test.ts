@@ -13,22 +13,22 @@ const { getRecentActivity } = await import('./activity');
 const HANDOFF = { id: 'handoff-1', name: 'Checkout redesign' };
 
 describe('getRecentActivity', () => {
-  it('scopes every query to the owner and excludes Archived handoffs', async () => {
+  it('scopes every query to the owner and leaves out Archived handoffs and the example', async () => {
     mockDb.analysisRun.findMany.mockResolvedValue([]);
     mockDb.designerDecision.findMany.mockResolvedValue([]);
     mockDb.developerFlag.findMany.mockResolvedValue([]);
 
     await getRecentActivity('user-a', 20);
 
-    const ownedNotArchived = { ownerId: 'user-a', status: { not: 'Archived' } };
+    const ownWork = { ownerId: 'user-a', status: { not: 'Archived' }, isExample: false };
     expect(mockDb.analysisRun.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ handoff: ownedNotArchived }) }),
+      expect.objectContaining({ where: expect.objectContaining({ handoff: ownWork }) }),
     );
     expect(mockDb.designerDecision.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { handoff: ownedNotArchived } }),
+      expect.objectContaining({ where: { handoff: ownWork } }),
     );
     expect(mockDb.developerFlag.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { handoff: ownedNotArchived } }),
+      expect.objectContaining({ where: { handoff: ownWork } }),
     );
   });
 

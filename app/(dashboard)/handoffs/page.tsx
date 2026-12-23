@@ -164,8 +164,10 @@ export default async function HandoffsPage({ searchParams }: HandoffsPageProps) 
 
   const driftHandoffCount = new Set(drift.map((finding) => finding.handoffId)).size;
   const isFirstRun = totalCount === 0;
-  // With no handoffs of their own yet, an empty "Needs your attention" says nothing useful.
-  const showAttention = attentionItems.length > 0 || activeHandoffCount > 0;
+  // With no handoffs of their own yet, an empty "Needs your attention" or "Recent activity" says nothing useful.
+  const hasOwnHandoffs = activeHandoffCount > 0;
+  const showAttention = attentionItems.length > 0 || hasOwnHandoffs;
+  const showActivity = activity.length > 0 || hasOwnHandoffs;
   const showRail = showAttention || driftHandoffCount > 0;
 
   // Thumbnails are only signed when the grid view is actually rendered.
@@ -241,7 +243,7 @@ export default async function HandoffsPage({ searchParams }: HandoffsPageProps) 
             </section>
           )}
           {/* Phones leave the activity feed out (Figma "Handoffs — Mobile 390"). */}
-          {!isFirstRun && (
+          {showActivity && (
             <div className="hidden sm:block">
               <ActivityFeed events={activity} />
             </div>
