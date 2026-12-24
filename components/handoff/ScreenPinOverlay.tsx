@@ -75,7 +75,10 @@ export function ScreenPinOverlay({ screenId, name, imageUrl, pins, focusKey }: S
           src={imageUrl}
           alt={`${name} screen, full size`}
           fill
-          sizes="90vw"
+          // Pins are measured against the file's own pixels. With a srcset the
+          // browser reports naturalWidth divided by the chosen density, which
+          // pushes every pin off its component.
+          unoptimized
           className="object-contain"
           onLoad={handleImageLoad}
           onError={image.onError}

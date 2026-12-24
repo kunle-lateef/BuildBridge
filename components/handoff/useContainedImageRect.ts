@@ -10,8 +10,10 @@ import { computeContainedRect, type ContainedRect } from '@/lib/geometry';
  * Sourced from the loaded image's own `naturalWidth`/`naturalHeight` (via
  * `onLoad`) rather than any DB-stored dimensions — `Screen.dimensions` is
  * optional JSON that can legitimately be null or stale, and trusting it
- * would risk silently misplaced pins with no error. A ResizeObserver keeps
- * the rect current across window/modal resizes.
+ * would risk silently misplaced pins with no error. The image must be the
+ * original file with no srcset: browsers scale `naturalWidth` by the chosen
+ * candidate's density, so it would no longer match the regions' pixels.
+ * A ResizeObserver keeps the rect current across window/modal resizes.
  */
 export function useContainedImageRect(): {
   containerRef: React.RefObject<HTMLDivElement | null>;
